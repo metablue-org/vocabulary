@@ -1,0 +1,361 @@
+import io
+import shutil
+import sqlite3
+import zipfile
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from metablue_vocab import build
+from metablue_vocab.lcc import Outline, parse_outline
+from metablue_vocab.model import Heading
+from metablue_vocab.schema import TABLES
+from metablue_vocab.search import VocabDatabase
+
+FIXTURES = Path(__file__).parent / "fixtures"
+CITY_PLANNING = "http://id.worldcat.org/fast/862177"
+ROCK_MUSIC = "http://id.worldcat.org/fast/1099204"
+POPULAR_MUSIC = "http://id.worldcat.org/fast/1071422"
+DELETED = "http://id.worldcat.org/fast/793679"
+CITY_PLANNING_BROADER = "(OCoLC)fst01065224</subfield>"
+ROCK_MUSIC_BROADER = '<subfield code="0">(OCoLC)fst01071422</subfield>'
+
+
+@pytest.fixture(scope="module")
+def database(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return build.build(
+        build.find_fast_files(FIXTURES),
+        FIXTURES / "lcc-outline.txt",
+        tmp_path_factory.mktemp("vocab") / "vocab.sqlite",
+        "2026-01-01",
+        log=io.StringIO(),
+    )
+
+
+@pytest.fixture
+def vocab(database: Path) -> Iterator[VocabDatabase]:
+    opened = VocabDatabase(database)
+    yield opened
+    opened.close()
+
+
+def test_an_alternate_form_finds_the_heading_exactly(vocab: VocabDatabase) -> None:
+    topical = [c for c in vocab.search("Urban Planning") if c.category == "topical"]
+
+    assert topical[0].uri == CITY_PLANNING
+    assert (topical[0].matched_on, topical[0].matched_text) == ("exact", "Urban planning")
+
+
+def test_a_place_is_found_by_the_name_form_lc_uses(vocab: VocabDatabase) -> None:
+    hits = vocab.search("Santa Cruz (Calif.)", categories={"geographic"})
+
+    assert (hits[0].label, hits[0].matched_on) == ("California--Santa Cruz", "exact")
+    assert hits[0].matched_text == "Santa Cruz (Calif.)"
+
+
+def test_a_region_does_not_borrow_the_citys_lc_name(tmp_path: Path) -> None:
+    # FAST links "Santa Cruz Region" to the city's LC name too.
+    source = tmp_path / "source"
+    source.mkdir()
+    city = (FIXTURES / "FASTGeographic.marcxml").read_text(encoding="utf-8")
+    region = city.replace(
+        '<subfield code="z">Santa Cruz</subfield>',
+        '<subfield code="z">Santa Cruz Region</subfield>',
+    )
+    assert region != city
+    (source / "FASTGeographic.marcxml").write_text(region, encoding="utf-8")
+    path = build.build(
+        build.find_fast_files(source),
+        FIXTURES / "lcc-outline.txt",
+        tmp_path / "vocab.sqlite",
+        "2026-01-01",
+        log=io.StringIO(),
+    )
+
+    vocab = VocabDatabase(path)
+    try:
+        assert [c.matched_on for c in vocab.search("Santa Cruz (Calif.)")] == ["label"]
+    finally:
+        vocab.close()
+
+
+def test_word_search_ignores_order_and_endings(vocab: VocabDatabase) -> None:
+    assert CITY_PLANNING in [c.uri for c in vocab.search("planning cities")]
+
+
+def test_word_search_ignores_accents(vocab: VocabDatabase) -> None:
+    hits = vocab.search("Ju wasi")
+
+    assert [c.label for c in hits] == ["!Kung (African people)"]
+    assert hits[0].matched_on == "variant"
+
+
+def test_results_are_the_best_few_in_each_category(vocab: VocabDatabase) -> None:
+    hits = vocab.search("California planning", per_category=1)
+
+    assert sorted(c.category for c in hits) == ["geographic", "topical"]
+    only_places = vocab.search("California planning", categories={"geographic"})
+    assert [c.label for c in only_places] == ["California--Santa Cruz"]
+
+
+def test_deleted_headings_are_never_suggested(vocab: VocabDatabase) -> None:
+    assert DELETED not in [c.uri for c in vocab.search("!Kung (African people)--History")]
+
+
+def test_a_deleted_heading_can_still_be_looked_up(vocab: VocabDatabase) -> None:
+    detail = vocab.heading(DELETED)
+
+    assert detail is not None and detail["status"] == "deleted"
+    relations = detail["relations"]
+    assert isinstance(relations, list)
+    assert "!Kung (African people)" in [
+        r["target_label"] for r in relations if r["kind"] == "replaced_by"
+    ]
+
+
+def test_narrower_terms_come_from_other_records_broader_links(vocab: VocabDatabase) -> None:
+    detail = vocab.heading(POPULAR_MUSIC)
+
+    assert detail is not None
+    assert detail["narrower"] == [{"uri": ROCK_MUSIC, "label": "Rock music"}]
+
+
+def build_from(tmp_path: Path, topical: str) -> Path:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "FASTTopical.marcxml").write_text(topical, encoding="utf-8")
+    return build.build(
+        build.find_fast_files(source),
+        FIXTURES / "lcc-outline.txt",
+        tmp_path / "vocab.sqlite",
+        "2026-01-01",
+        log=io.StringIO(),
+    )
+
+
+def test_a_broader_term_given_only_by_its_wording_is_still_linked(tmp_path: Path) -> None:
+    # LC's own records often name a broader term without its identifier.
+    topical = (FIXTURES / "FASTTopical.marcxml").read_text(encoding="utf-8")
+    assert topical.count(ROCK_MUSIC_BROADER) == 1
+    vocab = VocabDatabase(build_from(tmp_path, topical.replace(ROCK_MUSIC_BROADER, "")))
+    try:
+        popular = vocab.heading(POPULAR_MUSIC)
+        rock = vocab.heading(ROCK_MUSIC)
+        assert popular is not None and rock is not None
+        assert popular["narrower"] == [{"uri": ROCK_MUSIC, "label": "Rock music"}]
+        relations = rock["relations"]
+        assert isinstance(relations, list)
+        assert {
+            "kind": "broader",
+            "target_uri": POPULAR_MUSIC,
+            "target_label": "Popular music",
+            "target_status": "current",
+        } in relations
+    finally:
+        vocab.close()
+
+
+def test_a_deleted_broader_term_is_shown_as_deleted(tmp_path: Path) -> None:
+    topical = (FIXTURES / "FASTTopical.marcxml").read_text(encoding="utf-8")
+    assert topical.count(CITY_PLANNING_BROADER) == 1
+    pointed = topical.replace(CITY_PLANNING_BROADER, "(OCoLC)fst00793679</subfield>")
+    vocab = VocabDatabase(build_from(tmp_path, pointed))
+    try:
+        detail = vocab.heading(CITY_PLANNING)
+        assert detail is not None
+        relations = detail["relations"]
+        assert isinstance(relations, list)
+        statuses = {r["target_uri"]: r["target_status"] for r in relations}
+        assert statuses[DELETED] == "deleted"
+        # A term outside the sample data has no status at all.
+        assert None in statuses.values()
+    finally:
+        vocab.close()
+
+
+def test_each_vocabulary_gets_its_own_places(database: Path, tmp_path: Path) -> None:
+    copy = tmp_path / "vocab.sqlite"
+    shutil.copy(database, copy)
+    db = sqlite3.connect(copy)
+    for n in range(6):
+        label = f"Rock music {n}"
+        cursor = db.execute(
+            "INSERT INTO headings (uri, local_id, vocabulary, category, marc_tag, label, "
+            "label_key, status, source_id) VALUES (?, ?, 'lcsh', 'topical', '150', ?, ?, "
+            "'current', 1)",
+            (f"http://id.loc.gov/authorities/subjects/sh{n}", f"sh{n}", label, label.casefold()),
+        )
+        db.execute(
+            "INSERT INTO heading_fts (rowid, label) VALUES (?, ?)", (cursor.lastrowid, label)
+        )
+    db.commit()
+    db.close()
+
+    vocab = VocabDatabase(copy)
+    try:
+        hits = vocab.search("rock music", per_category=3)
+    finally:
+        vocab.close()
+    assert ROCK_MUSIC in [c.uri for c in hits if c.vocabulary == "fast"]
+    assert len([c for c in hits if c.vocabulary == "lcsh"]) == 3
+
+
+def test_class_numbers_point_into_the_outline(vocab: VocabDatabase) -> None:
+    detail = vocab.heading(ROCK_MUSIC)
+
+    assert detail is not None
+    numbers = detail["class_numbers"]
+    assert isinstance(numbers, list)
+    assert numbers[0]["start"] == "ML3533.8"
+    assert numbers[0]["outline_path"] == (
+        "Literature on music > History and criticism > Popular music"
+    )
+
+
+def test_a_made_up_link_is_not_found(vocab: VocabDatabase) -> None:
+    assert vocab.heading("http://id.worldcat.org/fast/999999999") is None
+
+
+@pytest.mark.parametrize("phrase", ["", " -- ", 'rock" OR (', "NEAR/3 *", "a:b ^c"])
+def test_odd_input_never_breaks_search(vocab: VocabDatabase, phrase: str) -> None:
+    vocab.search(phrase)
+
+
+def test_the_database_records_sources_and_the_fast_notice(vocab: VocabDatabase) -> None:
+    assert vocab.snapshot_date == "2026-01-01"
+    assert any("ODC Attribution License" in notice for notice in vocab.notices())
+
+
+def clashing_files(folder: Path) -> dict[str, build.SourceFile]:
+    """The sample place, plus an event given the same identifier (OCLC's release does this)."""
+    folder.mkdir()
+    shutil.copy(FIXTURES / "FASTGeographic.marcxml", folder)
+    place = (FIXTURES / "FASTGeographic.marcxml").read_text(encoding="utf-8")
+    event = place.replace('tag="151"', 'tag="147"').replace(">California<", ">Gold rush<")
+    (folder / "FASTEvent.marcxml").write_text(event, encoding="utf-8")
+    return build.find_fast_files(folder)
+
+
+def build_clashing(tmp_path: Path) -> Path:
+    return build.build(
+        clashing_files(tmp_path / "source"),
+        FIXTURES / "lcc-outline.txt",
+        tmp_path / "vocab.sqlite",
+        "2026-01-01",
+        log=io.StringIO(),
+    )
+
+
+def test_an_identifier_used_for_two_headings_is_never_suggested(tmp_path: Path) -> None:
+    vocab = VocabDatabase(build_clashing(tmp_path))
+    try:
+        assert vocab.search("Santa Cruz") == []
+        detail = vocab.heading("http://id.worldcat.org/fast/1205880")
+        assert detail is not None and detail["status"] == "conflict"
+        # Events load first, so the place is the second heading with this identifier.
+        assert detail["conflicts"] == [
+            {"category": "geographic", "label": "California--Santa Cruz"}
+        ]
+    finally:
+        vocab.close()
+
+
+def test_many_reused_identifiers_stop_the_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(build, "MAX_ID_CONFLICTS", 0)
+
+    with pytest.raises(build.BuildError, match="used twice"):
+        build_clashing(tmp_path)
+
+
+def test_only_a_repeated_identifier_is_skipped_quietly() -> None:
+    db = sqlite3.connect(":memory:")
+    db.executescript(TABLES)
+    db.execute(
+        "INSERT INTO sources (id, vocabulary, file_name, url, sha256, license_notice) "
+        "VALUES (1, 'fast', 'f', 'u', 'h', 'n')"
+    )
+    writer = build._Writer(db, Outline(parse_outline(["QD1-999\tChemistry"])))
+    broken = Heading("http://id.worldcat.org/fast/1", None, "fast", "topical", "150", "X")  # type: ignore[arg-type]
+
+    with pytest.raises(sqlite3.IntegrityError):
+        writer.add_heading(broken, 1)
+    assert writer.conflicts == 0
+
+
+def test_an_existing_snapshot_is_not_replaced_unless_asked(database: Path, tmp_path: Path) -> None:
+    destination = tmp_path / "vocab.sqlite"
+    shutil.copy(database, destination)
+
+    def rebuild(replace: bool) -> Path:
+        return build.build(
+            build.find_fast_files(FIXTURES),
+            FIXTURES / "lcc-outline.txt",
+            destination,
+            "2026-01-01",
+            log=io.StringIO(),
+            replace=replace,
+        )
+
+    with pytest.raises(build.BuildError, match="already exists"):
+        rebuild(replace=False)
+    assert rebuild(replace=True) == destination
+
+
+def test_fast_files_are_found_inside_oclc_zips(tmp_path: Path) -> None:
+    with zipfile.ZipFile(tmp_path / "body.zip", "w") as archive:
+        archive.write(FIXTURES / "FASTGeographic.marcxml", "FASTGeographic.marcxml")
+        archive.writestr("License.txt", "license")
+
+    files = build.find_fast_files(tmp_path)
+
+    assert list(files) == ["FASTGeographic.marcxml"]
+    with files["FASTGeographic.marcxml"].open() as stream:
+        assert stream.read(5) == b"<?xml"
+
+
+def test_two_copies_of_a_file_are_refused(tmp_path: Path) -> None:
+    for folder in ("old", "new"):
+        (tmp_path / folder).mkdir()
+        shutil.copy(FIXTURES / "FASTGeographic.marcxml", tmp_path / folder)
+
+    with pytest.raises(build.BuildError, match="two copies"):
+        build.find_fast_files(tmp_path)
+
+
+def test_a_build_missing_files_is_refused_unless_allowed(tmp_path: Path) -> None:
+    arguments = [
+        "--fast-dir",
+        str(FIXTURES),
+        "--lcc-outline",
+        str(FIXTURES / "lcc-outline.txt"),
+        "--out",
+        str(tmp_path),
+        "--snapshot",
+        "2026-01-01",
+    ]
+
+    with pytest.raises(SystemExit):
+        build.main(arguments)
+    assert build.main([*arguments, "--allow-partial"]) == 0
+    assert (tmp_path / "2026-01-01" / "vocab.sqlite").is_file()
+
+
+def test_a_failed_build_leaves_nothing_behind(tmp_path: Path) -> None:
+    (tmp_path / "source").mkdir()
+    broken = tmp_path / "source" / "FASTGeographic.marcxml"
+    broken.write_text("<collection><record>", encoding="utf-8")
+    destination = tmp_path / "out" / "vocab.sqlite"
+
+    with pytest.raises(SyntaxError):
+        build.build(
+            build.find_fast_files(tmp_path / "source"),
+            FIXTURES / "lcc-outline.txt",
+            destination,
+            "2026-01-01",
+            log=io.StringIO(),
+        )
+
+    assert list(destination.parent.iterdir()) == []

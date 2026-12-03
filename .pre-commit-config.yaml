@@ -1,0 +1,50 @@
+# Checks that run on every commit and in CI. One command runs them all:
+#   uv run pre-commit run --all-files
+# What each check is for: see CONTROLS in the MetaBlue handbook
+# (https://github.com/metablue-org/handbook/blob/main/CONTROLS.md).
+# Never skip these with --no-verify (AGENTS.md).
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=1000"]
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: ["--markdown-linebreak-ext=md"]
+
+  # These run from the project's own environment, so versions match uv.lock.
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy (strict)
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: detect-secrets
+        name: detect-secrets
+        entry: uv run detect-secrets-hook --baseline .secrets.baseline
+        language: system
+        exclude: ^uv\.lock$
+      - id: pytest
+        name: pytest with coverage floor
+        entry: uv run pytest -q
+        language: system
+        types: [python]
+        pass_filenames: false

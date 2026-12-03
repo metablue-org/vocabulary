@@ -1,0 +1,755 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<collection xmlns="http://www.loc.gov/MARC21/slim">
+<record>
+
+<leader>00000cz  a2200037n  45 0</leader>
+<controlfield tag="001">fst00793677</controlfield>
+<controlfield tag="003">OCoLC</controlfield>
+<controlfield tag="005">20220608134856.0</controlfield>
+<controlfield tag="008">041024nn anznnbabn          || ana     d</controlfield>
+<datafield tag="016" ind1="7" ind2=" ">
+<subfield code="a">fst00793677</subfield>
+<subfield code="2">OCoLC</subfield>
+</datafield>
+<datafield tag="024" ind1="7" ind2=" ">
+<subfield code="a">http://id.worldcat.org/fast/793677</subfield>
+<subfield code="2">uri</subfield>
+</datafield>
+<datafield tag="040" ind1=" " ind2=" ">
+<subfield code="a">OCoLC</subfield>
+<subfield code="b">eng</subfield>
+<subfield code="c">OCoLC</subfield>
+<subfield code="f">fast</subfield>
+</datafield>
+<datafield tag="053" ind1=" " ind2="0">
+<subfield code="a">DT1058.K86</subfield>
+</datafield>
+<datafield tag="150" ind1=" " ind2=" ">
+<subfield code="a">!Kung (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Auen (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Dzu'Oasi (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Ju/'hoan (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Ju/'hoansi (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Jũ/wãsi (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Juhoansi (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Jul'hoansi (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Ju'Oasi (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">!Khung (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">!Kung Tsumkwe (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">!Kuong (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Makaukau (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Qhung (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Tsumkwe (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">!Xũ (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Zhũ/twãsi (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Zhu'oasi (African people)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Z̳u'/wa-si (African people)</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="a">Ethnology</subfield>
+<subfield code="0">(OCoLC)fst00916106</subfield>
+</datafield>
+<datafield tag="551" ind1=" " ind2=" ">
+<subfield code="a">Southern Africa</subfield>
+<subfield code="0">(OCoLC)fst01239519</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="w">g</subfield>
+<subfield code="a">San (African people)</subfield>
+<subfield code="0">(OCoLC)fst01104725</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">LC (2022) Subject Usage: 20</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">WC (2022) Subject Usage: 532</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="0">
+<subfield code="a">!Kung (African people)</subfield>
+<subfield code="0">(DLC)sh 85073441 </subfield>
+</datafield>
+
+</record>
+<record>
+
+<leader>00000xz  a2200037n  45 0</leader>
+<controlfield tag="001">fst00793679</controlfield>
+<controlfield tag="003">OCoLC</controlfield>
+<controlfield tag="005">20080723145706.0</controlfield>
+<controlfield tag="008">041024nn anznnbabn          || ana     d</controlfield>
+<datafield tag="016" ind1="7" ind2=" ">
+<subfield code="a">fst00793679</subfield>
+<subfield code="2">OCoLC</subfield>
+</datafield>
+<datafield tag="024" ind1="7" ind2=" ">
+<subfield code="a">http://id.worldcat.org/fast/793679</subfield>
+<subfield code="2">uri</subfield>
+</datafield>
+<datafield tag="040" ind1=" " ind2=" ">
+<subfield code="a">OCoLC</subfield>
+<subfield code="b">eng</subfield>
+<subfield code="c">OCoLC</subfield>
+<subfield code="f">fast</subfield>
+</datafield>
+<datafield tag="150" ind1=" " ind2=" ">
+<subfield code="a">!Kung (African people)</subfield>
+<subfield code="x">History</subfield>
+</datafield>
+<datafield tag="682" ind1=" " ind2=" ">
+<subfield code="i">This authority record has been deleted, the heading is now covered by:  </subfield>
+<subfield code="0">(OCoLC)fst00793677</subfield>
+<subfield code="i"> and </subfield>
+<subfield code="0">(OCoLC)fst01411628</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">!Kung (African people)</subfield>
+<subfield code="2">fast</subfield>
+<subfield code="0">(OCoLC)fst00793677</subfield>
+</datafield>
+<datafield tag="755" ind1=" " ind2="7">
+<subfield code="a">History</subfield>
+<subfield code="2">fast</subfield>
+<subfield code="0">(OCoLC)fst01411628</subfield>
+</datafield>
+
+</record>
+<record>
+
+<leader>00000cz  a2200037n  45 0</leader>
+<controlfield tag="001">fst00862177</controlfield>
+<controlfield tag="003">OCoLC</controlfield>
+<controlfield tag="005">20220511184330.0</controlfield>
+<controlfield tag="008">041024nn anznnbabn          || ana     d</controlfield>
+<datafield tag="016" ind1="7" ind2=" ">
+<subfield code="a">fst00862177</subfield>
+<subfield code="2">OCoLC</subfield>
+</datafield>
+<datafield tag="024" ind1="7" ind2=" ">
+<subfield code="a">http://id.worldcat.org/fast/862177</subfield>
+<subfield code="2">uri</subfield>
+</datafield>
+<datafield tag="040" ind1=" " ind2=" ">
+<subfield code="a">OCoLC</subfield>
+<subfield code="b">eng</subfield>
+<subfield code="c">OCoLC</subfield>
+<subfield code="f">fast</subfield>
+</datafield>
+<datafield tag="053" ind1=" " ind2="0">
+<subfield code="a">HT165.5</subfield>
+<subfield code="b">HT169.5</subfield>
+<subfield code="c">Urban sociology</subfield>
+</datafield>
+<datafield tag="053" ind1=" " ind2="0">
+<subfield code="a">NA9000</subfield>
+<subfield code="b">NA9284</subfield>
+<subfield code="c">Architecture</subfield>
+</datafield>
+<datafield tag="150" ind1=" " ind2=" ">
+<subfield code="a">City planning</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Cities and towns</subfield>
+<subfield code="x">Planning</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">City planning</subfield>
+<subfield code="x">Government policy</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Civic planning</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Land use, Urban</subfield>
+<subfield code="x">Management</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Land use, Urban</subfield>
+<subfield code="x">Planning</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Model cities</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Redevelopment, Urban</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Slum clearance</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Town planning</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Urban design</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Urban development</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Urban planning</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="w">g</subfield>
+<subfield code="a">Land use</subfield>
+<subfield code="x">Planning</subfield>
+<subfield code="0">(OCoLC)fst00991528</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="w">g</subfield>
+<subfield code="a">Planning</subfield>
+<subfield code="0">(OCoLC)fst01065224</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="a">Art, Municipal</subfield>
+<subfield code="0">(OCoLC)fst00816679</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="a">Civic improvement</subfield>
+<subfield code="0">(OCoLC)fst00862325</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="a">Regional planning</subfield>
+<subfield code="0">(OCoLC)fst01093120</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="a">Urban policy</subfield>
+<subfield code="0">(OCoLC)fst01162489</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="a">Urban renewal</subfield>
+<subfield code="0">(OCoLC)fst01162536</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">LC (2022) Subject Usage: 18,753</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">WC (2022) Subject Usage: 424,003</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Urban renewal</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q920600</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Urban planning</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q69883</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Urban design</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q63100</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Planned community</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q1074523</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Model Cities Program</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q6888223</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="0">
+<subfield code="a">City planning</subfield>
+<subfield code="0">(DLC)sh 85026282 </subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Model Cities Program</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Model_Cities_Program</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Planned community</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Planned_community</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Urban design</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Urban_design</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Urban planning</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Urban_planning</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Urban renewal</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Urban_renewal</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Design urbain</subfield>
+<subfield code="2">ram</subfield>
+<subfield code="4">EQ</subfield>
+<subfield code="1">http://data.bnf.fr/ark:/12148/cb124772584</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Kommunaler Wohnungsbau</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4031874-6</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Stadtgestaltung</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4077804-6</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Stadtmodell</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4455033-9</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Stadtplanung</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4056754-0</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Städtebau</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4056795-3</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Städtebaupolitik</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4182775-2</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Urbanisme</subfield>
+<subfield code="2">ram</subfield>
+<subfield code="4">EQ</subfield>
+<subfield code="1">http://data.bnf.fr/ark:/12148/cb13162693z</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">urban planning</subfield>
+<subfield code="2">nal</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://lod.nal.usda.gov/nalt/26581</subfield>
+</datafield>
+
+</record>
+<record>
+
+<leader>00000nz  a2200037n  45 0</leader>
+<controlfield tag="001">fst00991528</controlfield>
+<controlfield tag="003">OCoLC</controlfield>
+<controlfield tag="005">20041024193309.0</controlfield>
+<controlfield tag="008">041024nn anznnbabn          || ana     d</controlfield>
+<datafield tag="016" ind1="7" ind2=" ">
+<subfield code="a">fst00991528</subfield>
+<subfield code="2">OCoLC</subfield>
+</datafield>
+<datafield tag="024" ind1="7" ind2=" ">
+<subfield code="a">http://id.worldcat.org/fast/991528</subfield>
+<subfield code="2">uri</subfield>
+</datafield>
+<datafield tag="040" ind1=" " ind2=" ">
+<subfield code="a">OCoLC</subfield>
+<subfield code="b">eng</subfield>
+<subfield code="c">OCoLC</subfield>
+<subfield code="f">fast</subfield>
+</datafield>
+<datafield tag="053" ind1=" " ind2="0">
+<subfield code="a">HD108.6</subfield>
+</datafield>
+<datafield tag="150" ind1=" " ind2=" ">
+<subfield code="a">Land use</subfield>
+<subfield code="x">Planning</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Land use</subfield>
+<subfield code="x">Planning</subfield>
+<subfield code="x">Government policy</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">LC (2022) Subject Usage: 1,660</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">WC (2022) Subject Usage: 43,510</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="0">
+<subfield code="a">Land use</subfield>
+<subfield code="x">Planning</subfield>
+<subfield code="0">(DLC)sh 85074348 </subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Flächenbedarf</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4017391-4</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Utilisation du sol -- Planification</subfield>
+<subfield code="2">ram</subfield>
+<subfield code="4">EQ</subfield>
+<subfield code="1">http://data.bnf.fr/ark:/12148/cb11947858w</subfield>
+</datafield>
+
+</record>
+<record>
+
+<leader>00000cz  a2200037n  45 0</leader>
+<controlfield tag="001">fst01065224</controlfield>
+<controlfield tag="003">OCoLC</controlfield>
+<controlfield tag="005">20220511184330.0</controlfield>
+<controlfield tag="008">041024nn anznnbabn          || ana     d</controlfield>
+<datafield tag="016" ind1="7" ind2=" ">
+<subfield code="a">fst01065224</subfield>
+<subfield code="2">OCoLC</subfield>
+</datafield>
+<datafield tag="024" ind1="7" ind2=" ">
+<subfield code="a">http://id.worldcat.org/fast/1065224</subfield>
+<subfield code="2">uri</subfield>
+</datafield>
+<datafield tag="040" ind1=" " ind2=" ">
+<subfield code="a">OCoLC</subfield>
+<subfield code="b">eng</subfield>
+<subfield code="c">OCoLC</subfield>
+<subfield code="f">fast</subfield>
+</datafield>
+<datafield tag="150" ind1=" " ind2=" ">
+<subfield code="a">Planning</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="w">g</subfield>
+<subfield code="a">Creation (Literary, artistic, etc.)</subfield>
+<subfield code="0">(OCoLC)fst00882393</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="w">g</subfield>
+<subfield code="a">Executive ability</subfield>
+<subfield code="0">(OCoLC)fst00917778</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="w">g</subfield>
+<subfield code="a">Management</subfield>
+<subfield code="0">(OCoLC)fst01007141</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="w">g</subfield>
+<subfield code="a">Organization</subfield>
+<subfield code="0">(OCoLC)fst01047777</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">LC (2022) Subject Usage: 1,581</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">WC (2022) Subject Usage: 66,351</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Planning</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q309100</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Planned economy</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q189724</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Plan</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q1371819</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Finger protocol</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q709588</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="0">
+<subfield code="a">Planning</subfield>
+<subfield code="0">(DLC)sh 85102696 </subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Finger protocol</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Finger_protocol</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Plan</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Plan</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Planned economy</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Planned_economy</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Planning</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Planning</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Fachplanung</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4153496-7</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Planification</subfield>
+<subfield code="2">ram</subfield>
+<subfield code="4">EQ</subfield>
+<subfield code="1">http://data.bnf.fr/ark:/12148/cb11972123q</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Planungsmanagement</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4234497-9</subfield>
+</datafield>
+
+</record>
+<record>
+
+<leader>00000cz  a2200037n  45 0</leader>
+<controlfield tag="001">fst01071422</controlfield>
+<controlfield tag="003">OCoLC</controlfield>
+<controlfield tag="005">20240903131314.0</controlfield>
+<controlfield tag="008">041024nn anznnbabn          || ana     d</controlfield>
+<datafield tag="016" ind1="7" ind2=" ">
+<subfield code="a">fst01071422</subfield>
+<subfield code="2">OCoLC</subfield>
+</datafield>
+<datafield tag="024" ind1="7" ind2=" ">
+<subfield code="a">http://id.worldcat.org/fast/1071422</subfield>
+<subfield code="2">uri</subfield>
+</datafield>
+<datafield tag="040" ind1=" " ind2=" ">
+<subfield code="a">OCoLC</subfield>
+<subfield code="b">eng</subfield>
+<subfield code="c">OCoLC</subfield>
+<subfield code="f">fast</subfield>
+</datafield>
+<datafield tag="053" ind1=" " ind2="0">
+<subfield code="a">M1627</subfield>
+<subfield code="b">M1844</subfield>
+<subfield code="c">Music</subfield>
+</datafield>
+<datafield tag="053" ind1=" " ind2="0">
+<subfield code="a">ML3469</subfield>
+<subfield code="b">ML3541</subfield>
+<subfield code="c">History and criticism</subfield>
+</datafield>
+<datafield tag="150" ind1=" " ind2=" ">
+<subfield code="a">Popular music</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Contemporary commercial music</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Music, Popular</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Music, Popular (Songs, etc.)</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Pop music</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Popular songs</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Popular vocal music</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Songs, Popular</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Vocal music, Popular</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="w">g</subfield>
+<subfield code="a">Music</subfield>
+<subfield code="0">(OCoLC)fst01030269</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="a">Cover versions</subfield>
+<subfield code="0">(OCoLC)fst00881949</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">LC (2022) Subject Usage: 80,097</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">WC (2022) Subject Usage: 1,031,039</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Popular music</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q373342</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Gershwin Prize</subfield>
+<subfield code="2">wikidata</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">https://www.wikidata.org/entity/Q2422622</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="0">
+<subfield code="a">Popular music</subfield>
+<subfield code="0">(DLC)sh 85088865 </subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Gershwin Prize</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Gershwin_Prize</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="4">
+<subfield code="a">Popular music</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="0">http://en.wikipedia.org/wiki/Popular_music</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Bisantren</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4331874-5</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Musique populaire</subfield>
+<subfield code="2">ram</subfield>
+<subfield code="4">EQ</subfield>
+<subfield code="1">http://data.bnf.fr/ark:/12148/cb119387308</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Pop music</subfield>
+<subfield code="2">ram</subfield>
+<subfield code="4">EQ</subfield>
+<subfield code="1">http://data.bnf.fr/ark:/12148/cb11957141f</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Popmusik</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4046781-8</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Unterhaltungsmusik</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4061916-3</subfield>
+</datafield>
+
+</record>
+<record>
+
+<leader>00000cz  a2200037n  45 0</leader>
+<controlfield tag="001">fst01099204</controlfield>
+<controlfield tag="003">OCoLC</controlfield>
+<controlfield tag="005">20220511184330.0</controlfield>
+<controlfield tag="008">041024nn anznnbabn          || ana     d</controlfield>
+<datafield tag="016" ind1="7" ind2=" ">
+<subfield code="a">fst01099204</subfield>
+<subfield code="2">OCoLC</subfield>
+</datafield>
+<datafield tag="024" ind1="7" ind2=" ">
+<subfield code="a">http://id.worldcat.org/fast/1099204</subfield>
+<subfield code="2">uri</subfield>
+</datafield>
+<datafield tag="040" ind1=" " ind2=" ">
+<subfield code="a">OCoLC</subfield>
+<subfield code="b">eng</subfield>
+<subfield code="c">OCoLC</subfield>
+<subfield code="f">fast</subfield>
+</datafield>
+<datafield tag="053" ind1=" " ind2="0">
+<subfield code="a">ML3533.8</subfield>
+<subfield code="b">ML3534.6</subfield>
+<subfield code="c">History and criticism</subfield>
+</datafield>
+<datafield tag="150" ind1=" " ind2=" ">
+<subfield code="a">Rock music</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Rock and roll music</subfield>
+</datafield>
+<datafield tag="450" ind1=" " ind2=" ">
+<subfield code="a">Rock-n-roll music</subfield>
+</datafield>
+<datafield tag="550" ind1=" " ind2=" ">
+<subfield code="w">g</subfield>
+<subfield code="a">Popular music</subfield>
+<subfield code="0">(OCoLC)fst01071422</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">LC (2022) Subject Usage: 35,517</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">WC (2022) Subject Usage: 504,738</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="0">
+<subfield code="a">Rock music</subfield>
+<subfield code="0">(DLC)sh 85114675 </subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Hard rock</subfield>
+<subfield code="2">ram</subfield>
+<subfield code="4">EQ</subfield>
+<subfield code="1">http://data.bnf.fr/ark:/12148/cb12471027v</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Rock (musique)</subfield>
+<subfield code="2">ram</subfield>
+<subfield code="4">EQ</subfield>
+<subfield code="1">http://data.bnf.fr/ark:/12148/cb119323761</subfield>
+</datafield>
+<datafield tag="750" ind1=" " ind2="7">
+<subfield code="a">Rockmusik</subfield>
+<subfield code="2">gnd</subfield>
+<subfield code="4">RM</subfield>
+<subfield code="1">http://d-nb.info/gnd/4115774-6</subfield>
+</datafield>
+
+</record>
+</collection>

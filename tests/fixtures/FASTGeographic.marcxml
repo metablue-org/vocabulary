@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<collection xmlns="http://www.loc.gov/MARC21/slim">
+<record>
+
+<leader>00000cz  a2200037n  45 0</leader>
+<controlfield tag="001">fst01205880</controlfield>
+<controlfield tag="003">OCoLC</controlfield>
+<controlfield tag="005">20150624133504.0</controlfield>
+<controlfield tag="008">060620nn anznnbabn          || ana     d</controlfield>
+<datafield tag="016" ind1="7" ind2=" ">
+<subfield code="a">fst01205880</subfield>
+<subfield code="2">OCoLC</subfield>
+</datafield>
+<datafield tag="024" ind1="7" ind2=" ">
+<subfield code="a">http://id.worldcat.org/fast/1205880</subfield>
+<subfield code="2">uri</subfield>
+</datafield>
+<datafield tag="034" ind1=" " ind2=" ">
+<subfield code="d">W1220151</subfield>
+<subfield code="e">W1220151</subfield>
+<subfield code="f">N0365827</subfield>
+<subfield code="g">N0365827</subfield>
+<subfield code="2">geonames</subfield>
+</datafield>
+<datafield tag="040" ind1=" " ind2=" ">
+<subfield code="a">OCoLC</subfield>
+<subfield code="b">eng</subfield>
+<subfield code="c">OCoLC</subfield>
+<subfield code="f">fast</subfield>
+</datafield>
+<datafield tag="043" ind1=" " ind2=" ">
+<subfield code="a">n-us-ca</subfield>
+</datafield>
+<datafield tag="151" ind1=" " ind2=" ">
+<subfield code="a">California</subfield>
+<subfield code="z">Santa Cruz</subfield>
+</datafield>
+<datafield tag="670" ind1=" " ind2=" ">
+<subfield code="a">GeoNames [algorithmically matched]</subfield>
+<subfield code="b">ppl;36°58ʹ27ʺN 122°01ʹ51ʺW</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">LC (2022) Subject Usage: 111</subfield>
+</datafield>
+<datafield tag="688" ind1=" " ind2=" ">
+<subfield code="a">WC (2022) Subject Usage: 5,037</subfield>
+</datafield>
+<datafield tag="751" ind1=" " ind2="0">
+<subfield code="a">Santa Cruz (Calif.)</subfield>
+<subfield code="0">(DLC)n  79083269 </subfield>
+</datafield>
+<datafield tag="751" ind1=" " ind2="4">
+<subfield code="a">Santa Cruz</subfield>
+<subfield code="0">http://www.geonames.org/5393052</subfield>
+</datafield>
+<datafield tag="751" ind1=" " ind2="0">
+<subfield code="a">Santa Cruz (Calif.)</subfield>
+<subfield code="1">https://viaf.org/viaf/246480029</subfield>
+</datafield>
+
+</record>
+</collection>

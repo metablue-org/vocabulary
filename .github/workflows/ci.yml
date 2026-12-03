@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      # The same command developers run locally (see .pre-commit-config.yaml).
+      - run: uv run pre-commit run --all-files --show-diff-on-failure
+      # Needs the network, so it runs here rather than on every commit.
+      - run: uv run pip-audit --skip-editable

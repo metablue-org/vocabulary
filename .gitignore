@@ -1,0 +1,36 @@
+# Secrets and personal notes
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Data: downloads and local catalog samples stay off GitHub
+data/
+*.mrc
+!tests/fixtures/**/*.mrc
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local databases and traces
+*.sqlite
+*.sqlite3
+*.db
+*.duckdb
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

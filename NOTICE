@@ -1,0 +1,13 @@
+MetaBlue Vocabulary
+Copyright 2026 Matt Barnes and MetaBlue contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The test files in tests/fixtures contain information from FAST (Faceted
+Application of Subject Terminology) Data which is made available by OCLC Online
+Computer Library Center, Inc. under the ODC Attribution License
+(https://opendatacommons.org/licenses/by/1-0/). That data is not covered by the
+Apache License.
+
+Library of Congress data (LCSH, LCGFT, the LC Classification outline) is in the
+public domain in the United States.
