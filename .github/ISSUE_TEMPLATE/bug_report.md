@@ -1,5 +1,7 @@
 ---
 name: Bug report
+title: "[VOC] "
+projects: ["metablue-org/1"]
 about: Something crashed or behaved unexpectedly
 labels: bug
 ---

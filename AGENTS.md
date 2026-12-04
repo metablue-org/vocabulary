@@ -11,7 +11,7 @@ This project follows the [MetaBlue handbook](https://github.com/metablue-org/han
 - [docs/STATUS.md](docs/STATUS.md): what works today. Update it with every change a user would notice.
 - [docs/TECH_STACK.md](docs/TECH_STACK.md): the tools we build with.
 - [docs/adr/](docs/adr/) and [docs/briefs/](docs/briefs/): decisions and delivery briefs.
-- Work is tracked as GitHub issues on the MetaBlue project board. Every pull request closes an issue.
+- Work is tracked as GitHub issues on the MetaBlue project board. Issue titles start with `[VOC]`, this project's code. Every pull request closes an issue.
 
 ## How we work
 
