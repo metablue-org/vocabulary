@@ -22,7 +22,7 @@ This project follows the [MetaBlue handbook](https://github.com/metablue-org/han
 5. **Plain-language summaries.** Commits and pull requests say what changed and why it matters to catalogers.
 6. **Tests without live calls.** Tests use the small real records in `tests/fixtures/` and never call id.loc.gov or any other live service.
 7. **Checks pass before commit:** `uv run pre-commit run --all-files`. Never skip them with `--no-verify`, and never lower a threshold, add an ignore or exclude a file to get green.
-8. **Never merge.** Open the pull request; the owner reviews and merges.
+8. **Merge only when asked.** Open the pull request; the owner reviews it. Merge only when the owner asks you to merge that pull request, and only once its checks are green.
 
 ## Design rules for the product
 
