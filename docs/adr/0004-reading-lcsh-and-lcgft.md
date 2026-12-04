@@ -1,7 +1,7 @@
 # 4. Reading LCSH and LCGFT from LC's MADS/RDF files
 
 Date: 2026-12-03
-Status: Proposed
+Status: Accepted
 
 ## Context
 
