@@ -1,6 +1,6 @@
 """Build a vocabulary database from source files already on disk.
 
-    python -m metablue_vocab.build --fast-dir DIR --lcc-outline FILE
+    python -m metablue_vocab.build --fast-dir DIR --lc-dir DIR --lcc-outline FILE
 
 The build never downloads anything. It writes to a temporary file and renames it
 at the end, so a failed build never leaves a half-filled database behind.
@@ -13,6 +13,7 @@ import sqlite3
 import sys
 import time
 import zipfile
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -20,7 +21,7 @@ from datetime import date
 from pathlib import Path
 from typing import IO
 
-from metablue_vocab import fast
+from metablue_vocab import fast, lcsh
 from metablue_vocab.lcc import Outline, parse_outline
 from metablue_vocab.marc import iter_records
 from metablue_vocab.model import Heading
@@ -87,6 +88,31 @@ def find_fast_files(directory: Path) -> dict[str, SourceFile]:
     return found
 
 
+def find_lc_files(directory: Path) -> dict[str, Path]:
+    """Find LC's LCSH and LCGFT files under a folder, compressed or not, by vocabulary."""
+    found: dict[str, Path] = {}
+    for path in sorted(directory.rglob("*")):
+        vocabulary = lcsh.FILES.get(path.name.removesuffix(".gz"))
+        if vocabulary is None or not path.is_file():
+            continue
+        if vocabulary in found:
+            raise BuildError(
+                f"two copies of {path.name}: {found[vocabulary]} and {path}. "
+                "Point --lc-dir at a folder with one download."
+            )
+        found[vocabulary] = path
+    return found
+
+
+def _download_date(path: Path) -> str | None:
+    """LC downloads are kept in a folder named for the day they were made (ADR 0004)."""
+    name = path.parent.name
+    try:
+        return date.fromisoformat(name).isoformat()
+    except ValueError:
+        return None
+
+
 def _bare_name(name: str) -> str:
     """A place name without its closing qualifier: "Santa Cruz (Calif.)" -> "santa cruz"."""
     return label_key(re.sub(r"\s*\([^()]*\)\s*$", "", name))
@@ -102,6 +128,7 @@ def _alternate_forms(heading: Heading) -> list[tuple[str, str]]:
     LC name, and that must not make the region look like the city.
     """
     forms = [(text, "used_for") for text in heading.variants]
+    forms += [(text, "earlier_form") for text in heading.earlier_forms]
     if heading.category == "geographic":
         places = [link for link in heading.lc_links if link.marc_tag == "751"]
         if len(places) == 1:
@@ -125,12 +152,19 @@ class _Writer:
         self.conflicts = 0
 
     def add_source(
-        self, vocabulary: str, name: str, url: str, path: Path, notice: str, when: str | None
+        self,
+        vocabulary: str,
+        name: str,
+        url: str,
+        path: Path,
+        notice: str,
+        when: str | None,
+        downloaded: str | None = None,
     ) -> int:
         cursor = self.db.execute(
-            "INSERT INTO sources (vocabulary, file_name, url, file_date, sha256, license_notice) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (vocabulary, name, url, when, _sha256(path), notice),
+            "INSERT INTO sources (vocabulary, file_name, url, file_date, downloaded, sha256, "
+            "license_notice) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (vocabulary, name, url, when, downloaded, _sha256(path), notice),
         )
         if cursor.lastrowid is None:
             raise BuildError(f"could not record source {name}")
@@ -152,8 +186,8 @@ class _Writer:
     def add_heading(self, heading: Heading, source_id: int) -> None:
         cursor = self.db.execute(
             "INSERT INTO headings (uri, local_id, vocabulary, category, marc_tag, "
-            "label, label_key, status, usage_lc, usage_wc, coordinates, source_id) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "label, label_key, status, form, usage_lc, usage_wc, coordinates, source_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
             # Only a repeated identifier is skipped; any other failure is an error.
             "ON CONFLICT(uri) DO NOTHING",
             (
@@ -165,6 +199,7 @@ class _Writer:
                 heading.label,
                 label_key(heading.label),
                 heading.status,
+                heading.form,
                 heading.usage_lc,
                 heading.usage_wc,
                 heading.coordinates,
@@ -180,9 +215,13 @@ class _Writer:
             [(key, text, label_key(text), kind) for text, kind in _alternate_forms(heading)],
         )
         self.db.executemany(
-            "INSERT INTO relations (heading_id, kind, target_uri, target_label) "
-            "VALUES (?, ?, ?, ?)",
-            [(key, r.kind, r.target_uri, r.target_label) for r in heading.relations],
+            "INSERT INTO relations (heading_id, kind, target_uri, target_label, position) "
+            "VALUES (?, ?, ?, ?, ?)",
+            [(key, r.kind, r.target_uri, r.target_label, r.position) for r in heading.relations],
+        )
+        self.db.executemany(
+            "INSERT INTO codes VALUES (?, ?, ?)",
+            [(key, scheme, code) for scheme, code in heading.codes],
         )
         self.db.executemany(
             "INSERT INTO lc_links VALUES (?, ?, ?, ?, ?, ?)",
@@ -203,6 +242,32 @@ class _Writer:
                 (key, number.start, number.end, number.caption, home.code if home else None)
             )
         self.db.executemany("INSERT INTO class_numbers VALUES (?, ?, ?, ?, ?)", numbers)
+
+    def add_generated_forms(self, forms: list[lcsh.GeneratedForm]) -> int:
+        """Store LC's generated subdivision forms of places on their place headings.
+
+        Returns how many had no place heading to go with, which are left out.
+        """
+        rows = []
+        for form in forms:
+            place = self.db.execute(
+                "SELECT id FROM headings WHERE uri = ?", (form.place_uri,)
+            ).fetchone()
+            if place is not None:
+                rows.append(
+                    (
+                        place[0],
+                        form.label,
+                        label_key(form.label),
+                        "geographic_subdivision",
+                        form.uri,
+                    )
+                )
+        self.db.executemany(
+            "INSERT INTO variants (heading_id, label, label_key, kind, uri) VALUES (?, ?, ?, ?, ?)",
+            rows,
+        )
+        return len(forms) - len(rows)
 
     def add_outline(self, source_id: int) -> None:
         rows = []
@@ -248,17 +313,57 @@ def _link_relations(db: sqlite3.Connection) -> None:
     )
 
 
+def _add_reverse_related_links(db: sqlite3.Connection) -> int:
+    """LC's related terms go both ways, but a record doesn't always list the other side.
+
+    Adds the missing side for LCSH and LCGFT, and returns how many were added.
+    """
+    cursor = db.execute(
+        "INSERT INTO relations (heading_id, kind, target_uri, target_label, target_id) "
+        "SELECT r.target_id, 'related', s.uri, s.label, s.id "
+        "FROM relations r JOIN headings s ON s.id = r.heading_id "
+        "WHERE r.kind = 'related' AND r.target_id IS NOT NULL "
+        "AND s.vocabulary IN ('lcsh', 'lcgft') "
+        "AND NOT EXISTS (SELECT 1 FROM relations x WHERE x.heading_id = r.target_id "
+        "AND x.kind = 'related' AND x.target_id = r.heading_id)"
+    )
+    return cursor.rowcount
+
+
+def _unmatched_narrower(db: sqlite3.Connection, narrower: list[tuple[str, str]]) -> int:
+    """How many of LC's own narrower links have no broader link the other way.
+
+    Narrower terms are worked out by reading broader links backwards (ADR 0004).
+    LC lists narrower terms on some records only, so they are a check, not a source.
+    """
+    db.execute("CREATE TEMP TABLE lc_narrower (parent TEXT NOT NULL, child TEXT NOT NULL)")
+    db.executemany("INSERT INTO lc_narrower VALUES (?, ?)", narrower)
+    row = db.execute(
+        "SELECT count(*) FROM lc_narrower n WHERE NOT EXISTS ("
+        " SELECT 1 FROM headings c JOIN relations r ON r.heading_id = c.id"
+        " JOIN headings p ON p.id = r.target_id"
+        " WHERE c.uri = n.child AND p.uri = n.parent AND r.kind = 'broader')"
+    ).fetchone()
+    db.execute("DROP TABLE lc_narrower")
+    return int(row[0])
+
+
 def _index_for_search(db: sqlite3.Connection) -> None:
-    """Fill the word-search indexes. Only current headings can be searched."""
+    """Fill the word-search indexes.
+
+    Only current headings can be searched, and LC's subdivision records are left out
+    because they are never suggested on their own (ADR 0004).
+    """
     db.create_function("nfc", 1, nfc, deterministic=True)
     db.execute(
         "INSERT INTO heading_fts (rowid, label) "
-        "SELECT id, nfc(label) FROM headings WHERE status = 'current'"
+        "SELECT id, nfc(label) FROM headings WHERE status = 'current' AND form != 'subdivision'"
     )
     db.execute(
         "INSERT INTO variant_fts (rowid, label) "
         "SELECT v.id, nfc(v.label) FROM variants v "
-        "JOIN headings h ON h.id = v.heading_id WHERE h.status = 'current'"
+        "JOIN headings h ON h.id = v.heading_id "
+        "WHERE h.status = 'current' AND h.form != 'subdivision'"
     )
     db.execute("INSERT INTO heading_fts (heading_fts) VALUES ('optimize')")
     db.execute("INSERT INTO variant_fts (variant_fts) VALUES ('optimize')")
@@ -271,6 +376,7 @@ def build(
     snapshot: str,
     log: IO[str] | None = None,
     replace: bool = False,
+    lc_files: dict[str, Path] | None = None,
 ) -> Path:
     """Build the database at `destination`.
 
@@ -332,11 +438,62 @@ def build(
                 flush=True,
             )
 
+        forms: list[lcsh.GeneratedForm] = []
+        narrower: list[tuple[str, str]] = []
+        for vocabulary, path in sorted((lc_files or {}).items()):
+            started = time.monotonic()
+            source_id = writer.add_source(
+                vocabulary,
+                path.name,
+                lcsh.download_url(path.name),
+                path,
+                lcsh.LC_NOTICE,
+                None,
+                _download_date(path),
+            )
+            kinds: Counter[str] = Counter()
+            newest = ""
+            for line in lcsh.iter_lines(path):
+                parsed = lcsh.parse_line(line, vocabulary)
+                kinds[parsed.kind] += 1
+                newest = max(newest, parsed.changed or "")
+                if parsed.heading is not None:
+                    writer.add_heading(parsed.heading, source_id)
+                    narrower.extend((parsed.heading.uri, child) for child in parsed.narrower)
+                if parsed.generated_form is not None:
+                    forms.append(parsed.generated_form)
+            skipped = kinds["skipped"]
+            db.execute(
+                "UPDATE sources SET record_count = ?, skipped_count = ?, file_date = ? "
+                "WHERE id = ?",
+                (sum(kinds.values()) - skipped, skipped, newest or None, source_id),
+            )
+            db.commit()
+            seconds = time.monotonic() - started
+            counts = ", ".join(f"{n:,} {kind}" for kind, n in sorted(kinds.items()))
+            print(f"{path.name}: {counts}, {seconds:.0f}s", file=log, flush=True)
+
         if writer.conflicts:
             print(f"{writer.conflicts} identifiers used twice; never suggested", file=log)
+        if forms:
+            orphans = writer.add_generated_forms(forms)
+            print(
+                f"{len(forms) - orphans:,} generated place forms stored, "
+                f"{orphans:,} with no place heading left out",
+                file=log,
+            )
         print("indexing...", file=log, flush=True)
         db.executescript(INDEXES)
         _link_relations(db)
+        if lc_files:
+            added = _add_reverse_related_links(db)
+            print(f"{added:,} related links added for the other side", file=log)
+            unmatched = _unmatched_narrower(db, narrower)
+            print(
+                f"LC's own narrower links: {len(narrower):,}, "
+                f"{unmatched:,} with no broader link the other way",
+                file=log,
+            )
         _index_for_search(db)
         db.executemany(
             "INSERT INTO snapshot VALUES (?, ?)",
@@ -357,11 +514,14 @@ def build(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the local vocabulary database.")
     parser.add_argument("--fast-dir", type=Path, required=True, help="folder with FAST zips")
+    parser.add_argument(
+        "--lc-dir", type=Path, required=True, help="folder with LC's LCSH and LCGFT downloads"
+    )
     parser.add_argument("--lcc-outline", type=Path, required=True, help="LCC outline text file")
     parser.add_argument("--out", type=Path, default=Path("data/vocab"))
     parser.add_argument("--snapshot", default=date.today().isoformat())
     parser.add_argument(
-        "--allow-partial", action="store_true", help="build even if some FAST files are missing"
+        "--allow-partial", action="store_true", help="build even if some source files are missing"
     )
     parser.add_argument(
         "--replace", action="store_true", help="rebuild a snapshot that already exists"
@@ -369,12 +529,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     files = find_fast_files(args.fast_dir)
+    lc_files = find_lc_files(args.lc_dir)
     missing = sorted(set(fast.FACET_FILES) - set(files))
+    missing += sorted(f"{name}.gz" for name, v in lcsh.FILES.items() if v not in lc_files)
     if missing and not args.allow_partial:
-        parser.error(f"missing FAST files under {args.fast_dir}: {', '.join(missing)}")
+        parser.error(f"missing source files: {', '.join(missing)}")
     destination = args.out / args.snapshot / "vocab.sqlite"
     try:
-        path = build(files, args.lcc_outline, destination, args.snapshot, replace=args.replace)
+        path = build(
+            files,
+            args.lcc_outline,
+            destination,
+            args.snapshot,
+            replace=args.replace,
+            lc_files=lc_files,
+        )
     except BuildError as error:
         parser.error(str(error))
     print(f"built {path}")

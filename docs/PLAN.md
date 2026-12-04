@@ -22,7 +22,7 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 **A tool can:** search LCSH, LCGFT, FAST and the LCC outline together and get real headings with their notes, related terms and class numbers.
 
 **Done when:**
-- [ ] A snapshot holds LCSH (with subdivision records), LCGFT, FAST and the LCC outline
+- [x] A snapshot holds LCSH (with subdivision records), LCGFT, FAST and the LCC outline
 - [ ] Own-label retrieval finds 300 of 300 sampled headings first in each vocabulary
 - [ ] Search time is under 0.5 seconds for 95% of a sample of searches
 - [ ] Shortlist recall is measured on the Cataloging Assistant's 200 LC test records and recorded as the baseline
@@ -30,7 +30,7 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 
 **Work items:**
 1. **LCSH and LCGFT**
-   - [ ] Parse the id.loc.gov bulk files for LCSH and LCGFT, including notes and links ([ADR 0004](adr/0004-reading-lcsh-and-lcgft.md))
+   - [x] Parse the id.loc.gov bulk files for LCSH and LCGFT, including notes and links ([ADR 0004](adr/0004-reading-lcsh-and-lcgft.md))
    - [ ] Link LCSH and FAST headings to LCC ranges, and FAST places to LC names
    - [ ] Mark deprecated headings with what replaced them
 2. **Search**

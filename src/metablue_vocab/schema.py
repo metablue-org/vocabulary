@@ -1,7 +1,7 @@
 """The database layout: one SQLite file per dated snapshot (ADR 0002)."""
 
 # Bump when the layout changes, so search refuses to read a database it doesn't understand.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 TABLES = """
 CREATE TABLE snapshot (
@@ -13,7 +13,8 @@ CREATE TABLE sources (
     vocabulary TEXT NOT NULL,
     file_name TEXT NOT NULL,
     url TEXT NOT NULL,
-    file_date TEXT,
+    file_date TEXT,  -- the source's own date for its data
+    downloaded TEXT,  -- when we downloaded it, if known
     sha256 TEXT NOT NULL,
     license_notice TEXT NOT NULL,
     record_count INTEGER NOT NULL DEFAULT 0,
@@ -29,6 +30,7 @@ CREATE TABLE headings (
     label TEXT NOT NULL,
     label_key TEXT NOT NULL,
     status TEXT NOT NULL,
+    form TEXT NOT NULL DEFAULT 'simple',  -- simple, precombined or subdivision (ADR 0004)
     usage_lc INTEGER,
     usage_wc INTEGER,
     coordinates TEXT,
@@ -48,7 +50,11 @@ CREATE TABLE variants (
     heading_id INTEGER NOT NULL REFERENCES headings(id),
     label TEXT NOT NULL,
     label_key TEXT NOT NULL,
-    kind TEXT NOT NULL  -- used_for, or lc_form (how LC writes a place name)
+    -- used_for; lc_form (how LC writes a place name); earlier_form (a wording LC
+    -- used before); or geographic_subdivision (LC's form of a place for use after
+    -- a topic, which has its own LC identifier in uri)
+    kind TEXT NOT NULL,
+    uri TEXT
 );
 -- target_id is filled in at the end of the build: by identifier when the record
 -- gives one, otherwise by exact wording (LC's records often give only the wording).
@@ -57,7 +63,8 @@ CREATE TABLE relations (
     kind TEXT NOT NULL,
     target_uri TEXT,
     target_label TEXT NOT NULL,
-    target_id INTEGER REFERENCES headings(id)
+    target_id INTEGER REFERENCES headings(id),
+    position INTEGER  -- a component's place in a pre-combined heading, from 1
 );
 CREATE TABLE lc_links (
     heading_id INTEGER NOT NULL REFERENCES headings(id),
@@ -78,6 +85,13 @@ CREATE TABLE notes (
     heading_id INTEGER NOT NULL REFERENCES headings(id),
     marc_tag TEXT NOT NULL,
     text TEXT NOT NULL
+);
+-- Codes a heading carries: gac (MARC geographic area codes, as in field 043) and
+-- lc_pattern (the pattern group that governs which subdivisions it can take).
+CREATE TABLE codes (
+    heading_id INTEGER NOT NULL REFERENCES headings(id),
+    scheme TEXT NOT NULL,
+    code TEXT NOT NULL
 );
 CREATE TABLE lcc_ranges (
     code TEXT PRIMARY KEY,
@@ -118,6 +132,7 @@ CREATE INDEX lc_links_heading ON lc_links(heading_id);
 CREATE INDEX lc_links_lc_id ON lc_links(lc_id);
 CREATE INDEX external_links_heading ON external_links(heading_id);
 CREATE INDEX notes_heading ON notes(heading_id);
+CREATE INDEX codes_heading ON codes(heading_id);
 CREATE INDEX class_numbers_heading ON class_numbers(heading_id);
 CREATE INDEX class_numbers_outline ON class_numbers(outline_code);
 """

@@ -30,6 +30,7 @@ def database(tmp_path_factory: pytest.TempPathFactory) -> Path:
         tmp_path_factory.mktemp("vocab") / "vocab.sqlite",
         "2026-01-01",
         log=io.StringIO(),
+        lc_files=build.find_lc_files(FIXTURES),
     )
 
 
@@ -87,14 +88,19 @@ def test_word_search_ignores_order_and_endings(vocab: VocabDatabase) -> None:
 def test_word_search_ignores_accents(vocab: VocabDatabase) -> None:
     hits = vocab.search("Ju wasi")
 
-    assert [c.label for c in hits] == ["!Kung (African people)"]
-    assert hits[0].matched_on == "variant"
+    # FAST and LCSH both give this alternate form, and each vocabulary gets its own places.
+    assert {(c.vocabulary, c.label, c.matched_on) for c in hits} == {
+        ("fast", "!Kung (African people)", "variant"),
+        ("lcsh", "!Kung (African people)", "variant"),
+    }
 
 
 def test_results_are_the_best_few_in_each_category(vocab: VocabDatabase) -> None:
     hits = vocab.search("California planning", per_category=1)
 
-    assert sorted(c.category for c in hits) == ["geographic", "topical"]
+    groups = [(c.vocabulary, c.category) for c in hits]
+    assert len(groups) == len(set(groups))
+    assert sorted(c.category for c in hits if c.vocabulary == "fast") == ["geographic", "topical"]
     only_places = vocab.search("California planning", categories={"geographic"})
     assert [c.label for c in only_places] == ["California--Santa Cruz"]
 
@@ -151,6 +157,7 @@ def test_a_broader_term_given_only_by_its_wording_is_still_linked(tmp_path: Path
             "target_uri": POPULAR_MUSIC,
             "target_label": "Popular music",
             "target_status": "current",
+            "position": None,
         } in relations
     finally:
         vocab.close()
@@ -328,6 +335,8 @@ def test_two_copies_of_a_file_are_refused(tmp_path: Path) -> None:
 def test_a_build_missing_files_is_refused_unless_allowed(tmp_path: Path) -> None:
     arguments = [
         "--fast-dir",
+        str(FIXTURES),
+        "--lc-dir",
         str(FIXTURES),
         "--lcc-outline",
         str(FIXTURES / "lcc-outline.txt"),

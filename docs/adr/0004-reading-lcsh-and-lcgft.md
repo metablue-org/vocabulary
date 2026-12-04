@@ -92,10 +92,10 @@ Earlier wordings stay alternate forms, never headings of their own. LC gives the
 | `authoritativeLabel` | The heading's label |
 | The tag in `bflc:marcKey` | The heading's MARC tag |
 | `hasVariant` | Alternate form, kind `used_for` |
-| `hasEarlierEstablishedForm` | Alternate form, kind `earlier_form` |
-| The generated -781 record | Alternate form of the place, kind `geographic_subdivision` |
+| `hasEarlierEstablishedForm` | Alternate form, kind `earlier_form`. LC also lists these among the variants; they are stored once, as earlier forms |
+| The generated -781 record | Alternate form of the place, kind `geographic_subdivision`, keeping LC's -781 identifier |
 | `hasBroaderAuthority` | Link, kind `broader` |
-| Every broader link, reversed | Link, kind `narrower`. LC's own narrower lists are used only as a check, and the build reports how many disagree |
+| `hasNarrowerAuthority` | Not stored. Narrower terms are worked out at lookup by reversing the broader links, the way FAST's already are. LC's own narrower lists are used only as a check: the build reports how many have no broader link the other way |
 | `hasReciprocalAuthority` | Link, kind `related`, stored in both directions |
 | `useInstead` | Link, kind `replaced_by` |
 | `componentList` of a pre-combined heading | Link, kind `component`, numbered in order. A part written out on the line keeps its wording with no identifier |
@@ -113,6 +113,8 @@ Earlier wordings stay alternate forms, never headings of their own. LC gives the
 - `relations.position`: the order of a part in a pre-combined heading. It is empty for other links.
 - A new table, `codes (heading_id, scheme, code)`, for geographic area codes and pattern groups.
 - Two new kinds of alternate form: `earlier_form` and `geographic_subdivision`.
+- `variants.uri`: LC's identifier for an alternate form that has one (the -781 forms). Empty for the rest.
+- `sources.downloaded`: the date a file was downloaded, taken from its folder name, next to the newest change date inside it.
 - **Word search indexes simple and pre-combined headings that are current.** Subdivision records stay out of the heading index, because they are never suggested on their own.
 
 ### 5. Links across vocabularies
@@ -121,7 +123,7 @@ Links are matched by identifier. A deleted LCSH heading whose replacement is in 
 
 ### 6. Tests
 
-A fixture of about 15 real lines covers each kind of record above, uncompressed, one record per line, committed to `tests/fixtures/`. LC's data is in the public domain, so committing a few records is fine. Tests never call id.loc.gov.
+Fixtures of 26 real lines (21 from LCSH, 5 from LCGFT) cover each kind of record above, uncompressed, one record per line, committed to `tests/fixtures/`. LC's data is in the public domain, so committing a few records is fine. Tests never call id.loc.gov.
 
 ## Consequences
 

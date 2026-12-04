@@ -10,11 +10,63 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from metablue_vocab.model import ClassNumber
+
 _RANGE = re.compile(
     r"^(?P<letters>[A-Z]{1,3})"
     r"(?:(?P<start>\d+(?:\.\d+)?)(?:-(?P<end>\d+(?:\.\d+)?))?|-(?P<letters_end>[A-Z]{1,3}))?$"
 )
 _CLASS_NUMBER = re.compile(r"^\s*(?P<letters>[A-Z]{1,3})\s*(?P<number>\d+(?:\.\d+)?)?")
+# A class number starts with one to three capital letters, then a number or nothing.
+_CLASS_LETTERS = re.compile(r"^([A-Z]{1,3})\s*(?=\d|$)")
+_TRAILING_CAPTION = re.compile(r"^(?P<number>.*?)\s*\((?P<caption>[^()]*)\)$")
+
+
+def class_number(
+    start: str, end: str | None = None, caption: str | None = None
+) -> ClassNumber | None:
+    """A tidied class number or span, or None if `start` isn't a class number.
+
+    Sources hold some things that aren't LC class numbers (place codes such as
+    "n-us-mi"), and some span ends that aren't numbers:
+    - An end with only digits ("PS861" to "862") borrows the class letters.
+    - An end starting with a point ("PL5489.3" to ".395") borrows everything
+      before the start's first point.
+    - An end in another class is usually a split Cutter number, so it is dropped.
+    - An end that is a word ("Biography") is a misplaced caption.
+    """
+    start = start.strip()
+    letters = _CLASS_LETTERS.match(start)
+    if not letters:
+        return None
+    if end is not None:
+        end = end.strip()
+        end_letters = _CLASS_LETTERS.match(end)
+        if end[:1].isdigit():
+            end = letters[1] + end
+        elif end[:1] == "." and "." in start:
+            end = start.split(".", 1)[0] + end
+        elif not end_letters or end_letters[1] != letters[1]:
+            if (
+                caption is None
+                and any(c.islower() for c in end)
+                and not any(c.isdigit() for c in end)
+            ):
+                caption = end
+            end = None
+    return ClassNumber(start, end or None, caption)
+
+
+def parse_class_text(text: str) -> ClassNumber | None:
+    """A class number written as one string, as LC's linked data gives them.
+
+    For example "QB454-QB454.2", "M358-359", "PL5489.3-.395" or "QL737.U53(Zoology)".
+    """
+    caption = None
+    if match := _TRAILING_CAPTION.match(text.strip()):
+        text, caption = match["number"], match["caption"].strip() or None
+    start, _, end = text.partition("-")
+    return class_number(start, end or None, caption)
 
 
 @dataclass(frozen=True)
