@@ -7,6 +7,7 @@ the ODC Attribution License. FAST_NOTICE has to be shown wherever its data is.
 import re
 from urllib.parse import urlsplit
 
+from metablue_vocab import lcc
 from metablue_vocab.marc import DataField, Record
 from metablue_vocab.model import (
     ClassNumber,
@@ -57,8 +58,6 @@ _OUTSIDE_SOURCES = {
     "viaf.org": "viaf",
 }
 _USAGE = re.compile(r"^(LC|WC) \(\d{4}\) Subject Usage: ([\d,]+)$")
-# An LC class number starts with one to three capital letters, then a number or nothing.
-_CLASS_LETTERS = re.compile(r"^([A-Z]{1,3})\s*(?=\d|$)")
 _NOTE_TAGS = frozenset({"360", "678", "680", "681"})
 # Leader position 5: d = deleted, x = deleted and replaced, s = deleted and split.
 _DELETED_STATUSES = frozenset("dxs")
@@ -130,33 +129,8 @@ def _external_links(datafield: DataField) -> list[ExternalLink]:
 
 
 def class_number(datafield: DataField) -> ClassNumber | None:
-    """An 053 class number, or None if it isn't one.
-
-    FAST's 053 fields hold some things that aren't LC class numbers (place codes such
-    as "n-us-mi"), and some span ends that aren't numbers. An end with only digits
-    ("PS861" to "862") borrows the class letters. An end in another class is
-    usually a split Cutter number, so it is dropped. An end that is a word
-    ("Biography") is a misplaced caption.
-    """
-    start = (datafield.first("a") or "").strip()
-    letters = _CLASS_LETTERS.match(start)
-    if not letters:
-        return None
-    end = datafield.first("b")
-    caption = datafield.first("c")
-    if end is not None:
-        end_letters = _CLASS_LETTERS.match(end)
-        if end[:1].isdigit():
-            end = letters[1] + end
-        elif not end_letters or end_letters[1] != letters[1]:
-            if (
-                caption is None
-                and any(c.islower() for c in end)
-                and not any(c.isdigit() for c in end)
-            ):
-                caption = end
-            end = None
-    return ClassNumber(start, end, caption)
+    """An 053 class number, or None if it isn't one. The tidying rules are in lcc."""
+    return lcc.class_number(datafield.first("a") or "", datafield.first("b"), datafield.first("c"))
 
 
 def _relation_kind(datafield: DataField) -> str:

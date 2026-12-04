@@ -6,7 +6,8 @@ Give it short topic phrases, not paragraphs. Results are the best few in each
 vocabulary and category, so topical headings can't crowd out places or names, and
 one vocabulary can't crowd out another. Exact matches come
 first. Heading matches and alternate-form matches are ranked separately and then
-combined by rank, so there are no scores to tune. Only current headings are returned.
+combined by rank, so there are no scores to tune. Only current headings are returned,
+and never LC's subdivision records, which aren't headings on their own.
 """
 
 import argparse
@@ -61,11 +62,11 @@ SELECT id, position, matched FROM (
 _EXACT_SEARCH = """
 SELECT h.id, 0 AS tier, h.label AS matched
 FROM headings h
-WHERE h.label_key = ? AND h.status = 'current'
+WHERE h.label_key = ? AND h.status = 'current' AND h.form != 'subdivision'
 UNION ALL
 SELECT h.id, 1, v.label
 FROM variants v JOIN headings h ON h.id = v.heading_id
-WHERE v.label_key = ? AND h.status = 'current'
+WHERE v.label_key = ? AND h.status = 'current' AND h.form != 'subdivision'
 ORDER BY 2
 """
 
@@ -185,7 +186,8 @@ class VocabDatabase:
     def heading(self, uri: str) -> dict[str, object] | None:
         """Everything stored about one heading, including deleted ones and what replaced them.
 
-        This is also how a link is checked: only a URI whose status is "current" may be used.
+        This is also how a link is checked: only a URI whose status is "current" may be used,
+        and a heading whose form is "subdivision" only ever follows another heading.
         None means it isn't in the vocabulary. "conflict" means the source gave it to two
         different headings; the other one is listed under "conflicts". Each relation
         carries its target's status too (None if the target isn't in the vocabulary),
@@ -197,14 +199,14 @@ class VocabDatabase:
         key = (row["id"],)
         detail: dict[str, object] = dict(row)
         detail["variants"] = self._rows(
-            "SELECT label, kind FROM variants WHERE heading_id = ? ORDER BY id", key
+            "SELECT label, kind, uri FROM variants WHERE heading_id = ? ORDER BY id", key
         )
         detail["relations"] = self._rows(
             "SELECT r.kind, coalesce(t.uri, r.target_uri) AS target_uri, "
             "CASE WHEN t.status IS NULL OR t.status = 'conflict' THEN r.target_label "
-            "ELSE t.label END AS target_label, t.status AS target_status "
+            "ELSE t.label END AS target_label, t.status AS target_status, r.position "
             "FROM relations r LEFT JOIN headings t ON t.id = r.target_id "
-            "WHERE r.heading_id = ?",
+            "WHERE r.heading_id = ? ORDER BY r.kind, r.position, r.rowid",
             key,
         )
         # Records only list broader terms; narrower ones are those links read backwards.
@@ -225,6 +227,7 @@ class VocabDatabase:
             "SELECT category, label FROM id_conflicts WHERE uri = ?", (uri,)
         )
         detail["notes"] = self._rows("SELECT marc_tag, text FROM notes WHERE heading_id = ?", key)
+        detail["codes"] = self._rows("SELECT scheme, code FROM codes WHERE heading_id = ?", key)
         detail["class_numbers"] = self._rows(
             "SELECT c.start, c.end, c.caption, c.outline_code, l.path AS outline_path "
             "FROM class_numbers c LEFT JOIN lcc_ranges l ON l.code = c.outline_code "
