@@ -34,7 +34,7 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
    - [ ] Link LCSH and FAST headings to LCC ranges, and FAST places to LC names
    - [ ] Mark deprecated headings with what replaced them
 2. **Search**
-   - [ ] Search across all four vocabularies, best few per category, combined by rank ([ADR 0005](adr/0005-shortlists-per-vocabulary.md))
+   - [x] Search across all four vocabularies, best few per category, combined by rank ([ADR 0005](adr/0005-shortlists-per-vocabulary.md))
    - [ ] Speed check on broad and cold searches, and a fix if needed
 3. **Measurement**
    - [ ] Own-label retrieval and search-time checks as a repeatable script
