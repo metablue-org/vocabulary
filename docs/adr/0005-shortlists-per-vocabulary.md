@@ -1,7 +1,7 @@
 # 5. Search returns a shortlist for each vocabulary
 
 Date: 2026-12-04
-Status: Proposed
+Status: Accepted
 
 ## Context
 
