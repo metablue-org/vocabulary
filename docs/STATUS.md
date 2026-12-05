@@ -2,7 +2,7 @@
 
 What works today. Updated with every change a user would notice.
 
-Last updated: 2026-12-04. Current phase: **Phase 1, Subject vocabularies complete** ([PLAN.md](PLAN.md)).
+Last updated: 2026-12-05. Current phase: **Phase 1, Subject vocabularies complete** ([PLAN.md](PLAN.md)).
 
 ## Works now
 
@@ -15,6 +15,7 @@ Last updated: 2026-12-04. Current phase: **Phase 1, Subject vocabularies complet
 - **Subdivision records** can be looked up, with LC's instructions for using them, but are never suggested as headings.
 - **An old heading leads to the current one.** Deleted headings (161,288 in FAST, 7,782 in LCSH, 193 in LCGFT) are never suggested. Searching a deleted heading's exact wording, as copied from an older record, returns what replaced it, marked "replaced" and ranked just after exact matches. Replacements that were themselves replaced are followed. In a sample of 571 deleted wordings, 519 were already found because LC and OCLC keep the old wording as another form of the new heading. This finds 47 more.
 - **Source errors caught:** FAST headings marked deleted (161,288 in the October 2024 files) are kept with their replacements and never suggested. The 19 identifiers OCLC gave to two unrelated headings each are recorded, and neither heading is suggested.
+- **One command checks a snapshot** against the spec's targets (`python -m metablue_vocab.measure`): it searches 300 headings per vocabulary by their own labels, times those searches, and saves the results with the snapshot date.
 
 ## Not built yet
 
@@ -26,5 +27,5 @@ Last updated: 2026-12-04. Current phase: **Phase 1, Subject vocabularies complet
 - Only a deleted heading's exact wording leads to its replacement. Word search doesn't look at deleted headings.
 - When LC replaced a heading with a name heading (2,537 LCSH headings), search can't suggest it, because names aren't in this database. Looking the old heading up still shows the replacement's identifier.
 - A heading with every word of the phrase ranks above a closer match with fewer words. For "city planning maps", "City planning--Washington (D.C.)--Maps" comes before "City planning". The shortlist-recall measurement will show whether that costs anything.
-- A typical search takes 0.15 to 0.25 seconds (the slowest of 50 tried took 0.8 seconds), but cold searches can take a few seconds.
-- Search quality has only been checked by finding headings from their own labels (300 of 300). Real quality needs the shortlist-recall measurement.
+- **Search is slower than the target.** Searching 900 sampled headings by their labels, 92% finished under 0.5 seconds; the target is 95%. The median is 0.16 seconds, but 1 in 20 took 0.6 seconds or more and the slowest took 1.2 seconds (three runs agreed within a few points). The slow ones are long headings with common words, such as "Water-supply--U.S. states" and "Pension trusts--Investments--Law and legislation--United States". The speed check (VOC #5) is next.
+- Search quality has only been checked by finding headings from their own labels: 300 of 300 first in each of LCSH, LCGFT and FAST on the 2026-12-03 snapshot. That shows the build and exact matching work; real quality needs the shortlist-recall measurement.
