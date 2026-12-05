@@ -2,12 +2,15 @@
 
     python -m metablue_vocab.search DATABASE "urban planning"
 
-Give it short topic phrases, not paragraphs. Results are the best few in each
-vocabulary and category, so topical headings can't crowd out places or names, and
-one vocabulary can't crowd out another. Exact matches come
-first. Heading matches and alternate-form matches are ranked separately and then
-combined by rank, so there are no scores to tune. Only current headings are returned,
-and never LC's subdivision records, which aren't headings on their own.
+Give it short topic phrases, not paragraphs. Results come as a shortlist for each
+vocabulary and category (ADR 0005), because a cataloger picks several LCSH headings,
+one or two LCGFT terms and so on, each from its own list. Topical headings can't crowd
+out places, and one vocabulary can't crowd out another.
+
+Inside a shortlist, exact matches come first, then headings with every word of the
+phrase, then the rest. Heading matches and alternate-form matches are ranked separately
+and then combined by rank, so there are no scores to tune. Only current headings are
+returned, and never LC's subdivision records, which aren't headings on their own.
 """
 
 import argparse
@@ -19,13 +22,28 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from metablue_vocab.schema import SCHEMA_VERSION
-from metablue_vocab.text import fts_query, label_key
+from metablue_vocab.text import fts_query, label_key, search_words
 
 # The usual constant for reciprocal rank fusion (Cormack et al., 2009).
 _RRF_K = 60
 # How deep each ranked list goes before they are combined. Fixed, so asking for
 # fewer results only cuts the end of the list and never reorders it.
 _POOL = 50
+
+# The order shortlists come back in (ADR 0005). It keeps the output predictable; it
+# doesn't rank one vocabulary above another.
+VOCABULARY_ORDER = ("lcsh", "lcgft", "fast")
+CATEGORY_ORDER = (
+    "topical",
+    "geographic",
+    "genre_form",
+    "chronological",
+    "event",
+    "personal",
+    "corporate",
+    "meeting",
+    "title",
+)
 
 # Ties on text score go to the heading that catalogers use more.
 _LABEL_SEARCH = """
@@ -69,6 +87,21 @@ FROM variants v JOIN headings h ON h.id = v.heading_id
 WHERE v.label_key = ? AND h.status = 'current' AND h.form != 'subdivision'
 ORDER BY 2
 """
+# Headings that have every word of the phrase, on the heading or an alternate form.
+_EVERY_WORD_LABEL = "SELECT rowid FROM heading_fts WHERE heading_fts MATCH ?"
+_EVERY_WORD_VARIANT = """
+SELECT v.heading_id FROM variant_fts JOIN variants v ON v.id = variant_fts.rowid
+WHERE variant_fts MATCH ?
+"""
+
+
+def shortlist_order(vocabulary: str, category: str) -> tuple[int, str, int, str]:
+    """Where a shortlist comes in the results. Anything not listed comes last, by name."""
+
+    def place(order: tuple[str, ...], value: str) -> tuple[int, str]:
+        return (order.index(value), "") if value in order else (len(order), value)
+
+    return (*place(VOCABULARY_ORDER, vocabulary), *place(CATEGORY_ORDER, category))
 
 
 @dataclass(frozen=True)
@@ -81,6 +114,7 @@ class Candidate:
     matched_text: str
     score: float
     usage_wc: int | None
+    rank: int  # its place in its vocabulary and category's shortlist; 1 is best
 
 
 class VocabDatabase:
@@ -114,8 +148,18 @@ class VocabDatabase:
         return [row["license_notice"] for row in rows]
 
     def search(
-        self, phrase: str, per_category: int = 5, categories: set[str] | None = None
+        self,
+        phrase: str,
+        per_category: int = 5,
+        categories: set[str] | None = None,
+        vocabularies: set[str] | None = None,
     ) -> list[Candidate]:
+        """The best few headings in each vocabulary and category, one shortlist after another.
+
+        Narrow it with categories (such as {"topical", "geographic"}) or vocabularies
+        (such as {"lcsh", "lcgft"}). A result's rank is its place in its own shortlist,
+        not a score to compare across vocabularies.
+        """
         query = fts_query(phrase)
         if query is None or per_category < 1:
             return []
@@ -144,13 +188,16 @@ class VocabDatabase:
                 "SELECT uri, vocabulary, category, label, usage_wc FROM headings WHERE id = ?",
                 (heading_id,),
             ).fetchone()
-            if categories is None or row["category"] in categories:
+            if (categories is None or row["category"] in categories) and (
+                vocabularies is None or row["vocabulary"] in vocabularies
+            ):
                 rows.append((heading_id, row))
+        every_word = self._with_every_word(phrase, {heading_id for heading_id, _ in rows})
         rows.sort(
             key=lambda pair: (
-                pair[1]["vocabulary"],
-                pair[1]["category"],
+                shortlist_order(pair[1]["vocabulary"], pair[1]["category"]),
                 exact.get(pair[0], 2),
+                pair[0] not in every_word,
                 -scores[pair[0]],
                 -(pair[1]["usage_wc"] or 0),
                 pair[0],
@@ -176,9 +223,20 @@ class VocabDatabase:
                     text,
                     scores[heading_id],
                     row["usage_wc"],
+                    taken[group],
                 )
             )
         return results
+
+    def _with_every_word(self, phrase: str, heading_ids: set[int]) -> set[int]:
+        """Which of these headings have every word of the phrase, on the heading or an
+        alternate form. With one word, they all do."""
+        if len(search_words(phrase)) < 2:
+            return heading_ids
+        query = fts_query(phrase, every_word=True)
+        found = {row[0] for row in self._db.execute(_EVERY_WORD_LABEL, (query,))}
+        found.update(row[0] for row in self._db.execute(_EVERY_WORD_VARIANT, (query,)))
+        return found & heading_ids
 
     def _rows(self, sql: str, values: Sequence[object]) -> list[dict[str, object]]:
         return [dict(row) for row in self._db.execute(sql, values)]
@@ -242,15 +300,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("database", type=Path)
     parser.add_argument("phrase")
     parser.add_argument("--per-category", type=int, default=3)
+    parser.add_argument(
+        "--vocabulary",
+        action="append",
+        choices=VOCABULARY_ORDER,
+        help="search only this vocabulary (repeat for more than one)",
+    )
     args = parser.parse_args(argv)
 
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to an older encoding
     vocab = VocabDatabase(args.database)
     try:
-        for hit in vocab.search(args.phrase, args.per_category):
+        wanted = set(args.vocabulary) if args.vocabulary else None
+        shortlist = None
+        for hit in vocab.search(args.phrase, args.per_category, vocabularies=wanted):
+            if (hit.vocabulary, hit.category) != shortlist:
+                shortlist = (hit.vocabulary, hit.category)
+                print(f"{hit.vocabulary.upper()} {hit.category}")
             via = "" if hit.matched_text == hit.label else f'  (via "{hit.matched_text}")'
-            print(f"{hit.category:13} {hit.matched_on:7} {hit.label}{via}  {hit.uri}")
+            print(f"  {hit.rank}. {hit.matched_on:7} {hit.label}{via}  {hit.uri}")
         print()
         for notice in vocab.notices():
             print(notice)

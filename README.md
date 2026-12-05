@@ -14,7 +14,7 @@ It's part of [MetaBlue](https://github.com/metablue-org): free, open-source tool
 
 ## What works today
 
-LCSH (with its subdivision records), LCGFT, FAST (all nine facets) and the LC Classification outline, in one SQLite file per dated snapshot, with word search over headings and their alternate forms. See [STATUS.md](docs/STATUS.md) and the [plan](docs/PLAN.md).
+LCSH (with its subdivision records), LCGFT, FAST (all nine facets) and the LC Classification outline, in one SQLite file per dated snapshot, with word search that returns a shortlist for each vocabulary and category. See [STATUS.md](docs/STATUS.md) and the [plan](docs/PLAN.md).
 
 ## Getting started
 
@@ -26,6 +26,7 @@ The database builds from files you download yourself: OCLC's FAST MARCXML zips, 
 uv sync
 uv run python -m metablue_vocab.build --fast-dir <folder with FAST zips> --lc-dir <folder with LC files> --lcc-outline <outline.txt>
 uv run python -m metablue_vocab.search data/vocab/<date>/vocab.sqlite "urban planning"
+uv run python -m metablue_vocab.search data/vocab/<date>/vocab.sqlite "urban planning" --vocabulary lcsh --vocabulary lcgft
 ```
 
 Each snapshot is kept as built. Add `--replace` to rebuild one that already exists. The design is in [ADR 0002](docs/adr/0002-local-vocabulary-database.md), and how LC's files are read is in [ADR 0004](docs/adr/0004-reading-lcsh-and-lcgft.md).

@@ -11,7 +11,8 @@ from metablue_vocab import build
 from metablue_vocab.lcc import Outline, parse_outline
 from metablue_vocab.model import Heading
 from metablue_vocab.schema import TABLES
-from metablue_vocab.search import VocabDatabase
+from metablue_vocab.search import VocabDatabase, shortlist_order
+from metablue_vocab.search import main as search_main
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CITY_PLANNING = "http://id.worldcat.org/fast/862177"
@@ -42,10 +43,13 @@ def vocab(database: Path) -> Iterator[VocabDatabase]:
 
 
 def test_an_alternate_form_finds_the_heading_exactly(vocab: VocabDatabase) -> None:
-    topical = [c for c in vocab.search("Urban Planning") if c.category == "topical"]
+    hits = vocab.search("Urban Planning", categories={"topical"})
+    first = {c.vocabulary: c for c in hits if c.rank == 1}
 
-    assert topical[0].uri == CITY_PLANNING
-    assert (topical[0].matched_on, topical[0].matched_text) == ("exact", "Urban planning")
+    assert first["fast"].uri == CITY_PLANNING
+    assert first["lcsh"].uri == "http://id.loc.gov/authorities/subjects/sh85026282"
+    for found in first.values():
+        assert (found.matched_on, found.matched_text) == ("exact", "Urban planning")
 
 
 def test_a_place_is_found_by_the_name_form_lc_uses(vocab: VocabDatabase) -> None:
@@ -103,6 +107,94 @@ def test_results_are_the_best_few_in_each_category(vocab: VocabDatabase) -> None
     assert sorted(c.category for c in hits if c.vocabulary == "fast") == ["geographic", "topical"]
     only_places = vocab.search("California planning", categories={"geographic"})
     assert [c.label for c in only_places] == ["California--Santa Cruz"]
+
+
+def test_a_place_and_a_genre_term_reach_their_shortlists_alongside_topics(
+    vocab: VocabDatabase,
+) -> None:
+    hits = vocab.search("city planning maps Santa Cruz", per_category=1)
+
+    best = {(c.vocabulary, c.category): c.label for c in hits}
+    assert best[("lcsh", "topical")] == "City planning"
+    assert best[("fast", "topical")] == "City planning"
+    assert best[("lcgft", "genre_form")] == "Maps"
+    assert best[("fast", "geographic")] == "California--Santa Cruz"
+
+
+def test_shortlists_come_in_a_fixed_order_with_a_rank_in_each(vocab: VocabDatabase) -> None:
+    hits = vocab.search("city planning maps Santa Cruz")
+
+    order = [shortlist_order(c.vocabulary, c.category) for c in hits]
+    assert order == sorted(order)
+    assert [c.vocabulary for c in hits].index("lcgft") < [c.vocabulary for c in hits].index("fast")
+    ranks: dict[tuple[str, str], list[int]] = {}
+    for c in hits:
+        ranks.setdefault((c.vocabulary, c.category), []).append(c.rank)
+    assert all(found == list(range(1, len(found) + 1)) for found in ranks.values())
+
+
+def test_a_vocabulary_or_category_not_listed_comes_last() -> None:
+    assert shortlist_order("mesh", "topical") > shortlist_order("fast", "title")
+    assert shortlist_order("lcsh", "occupation") > shortlist_order("lcsh", "title")
+
+
+def test_search_can_be_limited_to_some_vocabularies(vocab: VocabDatabase) -> None:
+    hits = vocab.search("city planning maps", vocabularies={"lcsh", "lcgft"})
+
+    assert {c.vocabulary for c in hits} == {"lcsh", "lcgft"}
+
+
+def test_headings_with_every_word_come_before_partial_matches(
+    database: Path, tmp_path: Path
+) -> None:
+    copy = tmp_path / "vocab.sqlite"
+    shutil.copy(database, copy)
+    db = sqlite3.connect(copy)
+    ids = {}
+    for n, label in enumerate(["Planning", "Notes on planning for growing towns and cities"]):
+        cursor = db.execute(
+            "INSERT INTO headings (uri, local_id, vocabulary, category, marc_tag, label, "
+            "label_key, status, source_id) VALUES (?, ?, 'lcsh', 'topical', '150', ?, ?, "
+            "'current', 1)",
+            (f"http://id.loc.gov/authorities/subjects/shx{n}", f"shx{n}", label, label.casefold()),
+        )
+        db.execute(
+            "INSERT INTO heading_fts (rowid, label) VALUES (?, ?)", (cursor.lastrowid, label)
+        )
+        ids[label] = cursor.lastrowid
+    # The partial match also matches on an alternate form, so it is found in both
+    # indexes and its combined rank beats the full match, found in one.
+    cursor = db.execute(
+        "INSERT INTO variants (heading_id, label, label_key, kind) "
+        "VALUES (?, 'Planning, Civic', 'planning, civic', 'used_for')",
+        (ids["Planning"],),
+    )
+    db.execute(
+        "INSERT INTO variant_fts (rowid, label) VALUES (?, 'Planning, Civic')", (cursor.lastrowid,)
+    )
+    db.commit()
+    db.close()
+
+    vocab = VocabDatabase(copy)
+    try:
+        lcsh = [c.label for c in vocab.search("planning cities") if c.vocabulary == "lcsh"]
+    finally:
+        vocab.close()
+    assert lcsh.index("Notes on planning for growing towns and cities") < lcsh.index("Planning")
+    assert lcsh.index("City planning") < lcsh.index("Planning")
+
+
+def test_the_command_line_prints_each_shortlist_under_its_name(
+    database: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    arguments = [str(database), "city planning", "--vocabulary", "lcsh", "--vocabulary", "fast"]
+
+    assert search_main(arguments) == 0
+    printed = capsys.readouterr().out
+    assert printed.index("LCSH topical") < printed.index("FAST topical")
+    assert "  1. exact   City planning" in printed
+    assert "LCGFT" not in printed
+    assert "ODC Attribution License" in printed
 
 
 def test_deleted_headings_are_never_suggested(vocab: VocabDatabase) -> None:
