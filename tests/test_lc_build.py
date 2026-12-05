@@ -117,6 +117,15 @@ def test_a_deleted_heading_points_to_its_replacement_in_lcgft(vocab: VocabDataba
     assert GF + "gf2011026005" in [c.uri for c in hits if c.vocabulary == "lcgft"]
 
 
+def test_lc_keeps_a_deleted_wording_as_another_form_of_its_replacement(
+    vocab: VocabDatabase,
+) -> None:
+    hits = vocab.search("Child concentration camp inmates")
+
+    assert (hits[0].uri, hits[0].matched_on) == (SH + "sh2021004026", "exact")
+    assert SH + "sh00000273" not in [c.uri for c in hits]
+
+
 def test_subdivision_records_are_never_suggested_but_can_be_looked_up(
     vocab: VocabDatabase,
 ) -> None:

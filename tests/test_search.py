@@ -201,6 +201,82 @@ def test_deleted_headings_are_never_suggested(vocab: VocabDatabase) -> None:
     assert DELETED not in [c.uri for c in vocab.search("!Kung (African people)--History")]
 
 
+def test_a_deleted_headings_wording_finds_what_replaced_it(vocab: VocabDatabase) -> None:
+    hits = vocab.search("!Kung (African people)--History")
+
+    first = next(c for c in hits if c.vocabulary == "fast")
+    assert (first.label, first.rank) == ("!Kung (African people)", 1)
+    assert (first.matched_on, first.matched_text) == ("replaced", "!Kung (African people)--History")
+    assert DELETED not in [c.uri for c in hits]
+
+
+def with_replacements(database: Path, tmp_path: Path, changes: list[tuple[str, str]]) -> Path:
+    """A copy of the database where each (old, new) pair marks old deleted, replaced by new."""
+    copy = tmp_path / "vocab.sqlite"
+    shutil.copy(database, copy)
+    db = sqlite3.connect(copy)
+    for old, new in changes:
+        old_id = db.execute("SELECT id FROM headings WHERE uri = ?", (old,)).fetchone()[0]
+        new_id, label = db.execute(
+            "SELECT id, label FROM headings WHERE uri = ?", (new,)
+        ).fetchone()
+        db.execute("UPDATE headings SET status = 'deleted' WHERE id = ?", (old_id,))
+        # A build indexes current headings only, so take the old one out of word search.
+        old_label = db.execute("SELECT label FROM headings WHERE id = ?", (old_id,)).fetchone()[0]
+        db.execute(
+            "INSERT INTO heading_fts (heading_fts, rowid, label) VALUES ('delete', ?, ?)",
+            (old_id, old_label),
+        )
+        for variant_id, variant in db.execute(
+            "SELECT id, label FROM variants WHERE heading_id = ?", (old_id,)
+        ).fetchall():
+            db.execute(
+                "INSERT INTO variant_fts (variant_fts, rowid, label) VALUES ('delete', ?, ?)",
+                (variant_id, variant),
+            )
+        db.execute(
+            "INSERT INTO relations (heading_id, kind, target_uri, target_label, target_id) "
+            "VALUES (?, 'replaced_by', ?, ?, ?)",
+            (old_id, new, label, new_id),
+        )
+    db.commit()
+    db.close()
+    return copy
+
+
+KUNG = "http://id.worldcat.org/fast/793677"
+
+
+def test_a_replacement_that_was_itself_replaced_is_followed(database: Path, tmp_path: Path) -> None:
+    vocab = VocabDatabase(with_replacements(database, tmp_path, [(KUNG, ROCK_MUSIC)]))
+    try:
+        replaced = vocab.search("!Kung (African people)--History")
+    finally:
+        vocab.close()
+    assert [(c.uri, c.matched_on) for c in replaced if c.matched_on == "replaced"] == [
+        (ROCK_MUSIC, "replaced")
+    ]
+    assert KUNG not in [c.uri for c in replaced]
+
+
+def test_replacements_that_loop_end_quietly(database: Path, tmp_path: Path) -> None:
+    looped = with_replacements(database, tmp_path, [(KUNG, ROCK_MUSIC), (ROCK_MUSIC, KUNG)])
+    vocab = VocabDatabase(looped)
+    try:
+        hits = vocab.search("!Kung (African people)--History")
+    finally:
+        vocab.close()
+    assert "replaced" not in [c.matched_on for c in hits]
+
+
+def test_the_command_line_says_what_a_result_replaces(
+    database: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert search_main([str(database), "!Kung (African people)--History"]) == 0
+
+    assert '(replaces "!Kung (African people)--History")' in capsys.readouterr().out
+
+
 def test_a_deleted_heading_can_still_be_looked_up(vocab: VocabDatabase) -> None:
     detail = vocab.heading(DELETED)
 
