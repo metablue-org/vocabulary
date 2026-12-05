@@ -32,7 +32,7 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 1. **LCSH and LCGFT**
    - [x] Parse the id.loc.gov bulk files for LCSH and LCGFT, including notes and links ([ADR 0004](adr/0004-reading-lcsh-and-lcgft.md))
    - [ ] Link LCSH and FAST headings to LCC ranges, and FAST places to LC names
-   - [ ] Mark deprecated headings with what replaced them
+   - [x] Mark deprecated headings with what replaced them
 2. **Search**
    - [x] Search across all four vocabularies, best few per category, combined by rank ([ADR 0005](adr/0005-shortlists-per-vocabulary.md))
    - [ ] Speed check on broad and cold searches, and a fix if needed

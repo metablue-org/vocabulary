@@ -11,6 +11,10 @@ Inside a shortlist, exact matches come first, then headings with every word of t
 phrase, then the rest. Heading matches and alternate-form matches are ranked separately
 and then combined by rank, so there are no scores to tune. Only current headings are
 returned, and never LC's subdivision records, which aren't headings on their own.
+
+A phrase that is the exact wording of a deleted heading finds what replaced it, marked
+"replaced" and ranked just after exact matches. That is how an old heading copied from
+an existing record leads to the current one.
 """
 
 import argparse
@@ -87,6 +91,22 @@ FROM variants v JOIN headings h ON h.id = v.heading_id
 WHERE v.label_key = ? AND h.status = 'current' AND h.form != 'subdivision'
 ORDER BY 2
 """
+# Deleted headings with exactly this wording, on the heading or an alternate form.
+_DELETED_EXACT = """
+SELECT h.id, h.label AS matched FROM headings h
+WHERE h.label_key = ? AND h.status = 'deleted'
+UNION
+SELECT h.id, h.label FROM variants v JOIN headings h ON h.id = v.heading_id
+WHERE v.label_key = ? AND h.status = 'deleted'
+"""
+_REPLACED_BY = """
+SELECT t.id, t.status, t.form FROM relations r JOIN headings t ON t.id = r.target_id
+WHERE r.heading_id = ? AND r.kind = 'replaced_by'
+"""
+# A replacement can itself have been deleted and replaced. Chains in the sources are
+# short; this stops a loop in bad data.
+_MAX_REPLACEMENT_STEPS = 5
+
 # Headings that have every word of the phrase, on the heading or an alternate form.
 _EVERY_WORD_LABEL = "SELECT rowid FROM heading_fts WHERE heading_fts MATCH ?"
 _EVERY_WORD_VARIANT = """
@@ -110,7 +130,7 @@ class Candidate:
     vocabulary: str
     category: str
     label: str
-    matched_on: str  # exact, label or variant
+    matched_on: str  # exact, replaced, label or variant
     matched_text: str
     score: float
     usage_wc: int | None
@@ -174,13 +194,20 @@ class VocabDatabase:
                     best_position[heading_id] = position
                     matched[heading_id] = (kind, row["matched"])
 
-        exact: dict[int, int] = {}  # id -> 0 for the heading itself, 1 for an alternate form
+        # id -> 0 for an exact match on the heading, 1 on an alternate form, 2 for the
+        # replacement of a deleted heading with this exact wording. Others come after.
+        tier: dict[int, int] = {}
         key = label_key(phrase)
         for row in self._db.execute(_EXACT_SEARCH, (key, key)):
-            if row["id"] not in exact:
-                exact[row["id"]] = row["tier"]
+            if row["id"] not in tier:
+                tier[row["id"]] = row["tier"]
                 matched[row["id"]] = ("exact", row["matched"])
                 scores.setdefault(row["id"], 0.0)
+        for heading_id, old_wording in self._replacements(key).items():
+            if heading_id not in tier:
+                tier[heading_id] = 2
+                matched[heading_id] = ("replaced", old_wording)
+                scores.setdefault(heading_id, 0.0)
 
         rows: list[tuple[int, sqlite3.Row]] = []
         for heading_id in scores:
@@ -196,7 +223,7 @@ class VocabDatabase:
         rows.sort(
             key=lambda pair: (
                 shortlist_order(pair[1]["vocabulary"], pair[1]["category"]),
-                exact.get(pair[0], 2),
+                tier.get(pair[0], 3),
                 pair[0] not in every_word,
                 -scores[pair[0]],
                 -(pair[1]["usage_wc"] or 0),
@@ -227,6 +254,29 @@ class VocabDatabase:
                 )
             )
         return results
+
+    def _replacements(self, key: str) -> dict[int, str]:
+        """Current headings that replaced a deleted heading with this exact wording,
+        following a replacement that was itself replaced. Maps each to the old wording."""
+        found: dict[int, str] = {}
+        for deleted in self._db.execute(_DELETED_EXACT, (key, key)).fetchall():
+            seen = {deleted["id"]}
+            step = [deleted["id"]]
+            for _ in range(_MAX_REPLACEMENT_STEPS):
+                later = []
+                for heading_id in step:
+                    for target in self._db.execute(_REPLACED_BY, (heading_id,)).fetchall():
+                        if target["id"] in seen:
+                            continue
+                        seen.add(target["id"])
+                        if target["status"] == "current" and target["form"] != "subdivision":
+                            found.setdefault(target["id"], deleted["matched"])
+                        elif target["status"] == "deleted":
+                            later.append(target["id"])
+                step = later
+                if not step:
+                    break
+        return found
 
     def _with_every_word(self, phrase: str, heading_ids: set[int]) -> set[int]:
         """Which of these headings have every word of the phrase, on the heading or an
@@ -318,7 +368,12 @@ def main(argv: list[str] | None = None) -> int:
             if (hit.vocabulary, hit.category) != shortlist:
                 shortlist = (hit.vocabulary, hit.category)
                 print(f"{hit.vocabulary.upper()} {hit.category}")
-            via = "" if hit.matched_text == hit.label else f'  (via "{hit.matched_text}")'
+            if hit.matched_on == "replaced":
+                via = f'  (replaces "{hit.matched_text}")'
+            elif hit.matched_text != hit.label:
+                via = f'  (via "{hit.matched_text}")'
+            else:
+                via = ""
             print(f"  {hit.rank}. {hit.matched_on:7} {hit.label}{via}  {hit.uri}")
         print()
         for notice in vocab.notices():
