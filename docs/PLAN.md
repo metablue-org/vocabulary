@@ -24,7 +24,7 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 **Done when:**
 - [x] A snapshot holds LCSH (with subdivision records), LCGFT, FAST and the LCC outline
 - [x] Own-label retrieval finds 300 of 300 sampled headings first in each vocabulary
-- [ ] Search time is under 0.5 seconds for 95% of a sample of searches
+- [x] Search time is under 0.5 seconds for 95% of a sample of searches
 - [ ] Shortlist recall is measured on the Cataloging Assistant's 200 LC test records and recorded as the baseline
 - [ ] Version 0.1.0 tagged, so the Cataloging Assistant can depend on it
 
@@ -35,7 +35,7 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
    - [x] Mark deprecated headings with what replaced them
 2. **Search**
    - [x] Search across all four vocabularies, best few per category, combined by rank ([ADR 0005](adr/0005-shortlists-per-vocabulary.md))
-   - [ ] Speed check on broad and cold searches, and a fix if needed
+   - [x] Speed check on broad and cold searches, and a fix if needed ([ADR 0006](adr/0006-skip-matches-on-one-common-word.md))
 3. **Measurement**
    - [x] Own-label retrieval and search-time checks as a repeatable script
    - [ ] Shortlist recall against the Cataloging Assistant's test records

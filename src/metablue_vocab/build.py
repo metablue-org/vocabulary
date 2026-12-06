@@ -290,6 +290,19 @@ class _Writer:
         self.db.execute("UPDATE sources SET record_count = ? WHERE id = ?", (len(rows), source_id))
 
 
+# Matches a term LC gives only by its wording. The + keeps SQLite from looking it up by
+# vocabulary, which reads every LCSH heading for each term; before ANALYZE it can't tell
+# the wording index is far better.
+LINK_BY_WORDING = """
+UPDATE relations SET target_id = (
+    SELECT min(t.id) FROM headings t JOIN headings s ON s.id = relations.heading_id
+    WHERE t.label_key = label_key(relations.target_label)
+    AND +t.vocabulary = s.vocabulary AND t.status = 'current'
+    HAVING count(*) = 1
+) WHERE target_uri IS NULL AND target_label != ''
+"""
+
+
 def _link_relations(db: sqlite3.Connection) -> None:
     """Point each broader, related or replacement term at the heading it names.
 
@@ -303,14 +316,7 @@ def _link_relations(db: sqlite3.Connection) -> None:
         "WHERE target_uri IS NOT NULL"
     )
     db.create_function("label_key", 1, label_key, deterministic=True)
-    db.execute(
-        "UPDATE relations SET target_id = ("
-        " SELECT min(t.id) FROM headings t JOIN headings s ON s.id = relations.heading_id"
-        " WHERE t.label_key = label_key(relations.target_label)"
-        " AND t.vocabulary = s.vocabulary AND t.status = 'current'"
-        " HAVING count(*) = 1"
-        ") WHERE target_uri IS NULL AND target_label != ''"
-    )
+    db.execute(LINK_BY_WORDING)
 
 
 def _add_reverse_related_links(db: sqlite3.Connection) -> int:

@@ -1,7 +1,7 @@
 """The database layout: one SQLite file per dated snapshot (ADR 0002)."""
 
 # Bump when the layout changes, so search refuses to read a database it doesn't understand.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 TABLES = """
 CREATE TABLE snapshot (
@@ -124,6 +124,8 @@ CREATE VIRTUAL TABLE variant_fts USING fts5(
 # Created after loading, which is much faster than keeping them current row by row.
 INDEXES = """
 CREATE INDEX headings_label_key ON headings(label_key);
+-- Finds the headings in one shortlist, such as LCGFT genre terms (ADR 0006).
+CREATE INDEX headings_list ON headings(vocabulary, category);
 CREATE INDEX variants_label_key ON variants(label_key);
 CREATE INDEX variants_heading ON variants(heading_id);
 CREATE INDEX relations_heading ON relations(heading_id);

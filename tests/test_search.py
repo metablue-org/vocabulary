@@ -7,12 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from metablue_vocab import build
+from metablue_vocab import build, search
 from metablue_vocab.lcc import Outline, parse_outline
 from metablue_vocab.model import Heading
 from metablue_vocab.schema import TABLES
 from metablue_vocab.search import VocabDatabase, shortlist_order
 from metablue_vocab.search import main as search_main
+from metablue_vocab.text import narrowed_query, word_runs
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CITY_PLANNING = "http://id.worldcat.org/fast/862177"
@@ -182,6 +183,124 @@ def test_headings_with_every_word_come_before_partial_matches(
         vocab.close()
     assert lcsh.index("Notes on planning for growing towns and cities") < lcsh.index("Planning")
     assert lcsh.index("City planning") < lcsh.index("Planning")
+
+
+# In the test database, "planning" is in 6 headings and "music" in 5. With the line at 4,
+# both count as common words (ADR 0006). Every shortlist in the test database is small,
+# so these tests treat none as small unless they say so.
+@pytest.fixture
+def common_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(search, "_COMMON_WORD", 4)
+    monkeypatch.setattr(search, "_SMALL_SHORTLIST", 0)
+
+
+@pytest.mark.usefixtures("common_line")
+def test_a_heading_linked_only_by_a_common_word_is_skipped(vocab: VocabDatabase) -> None:
+    labels = {c.label for c in vocab.search("rock music")}
+
+    assert "Rock music" in labels
+    assert "Popular music" not in labels
+    assert "Luthéal music" not in labels
+
+
+def test_without_common_words_nothing_is_skipped(vocab: VocabDatabase) -> None:
+    labels = {c.label for c in vocab.search("rock music")}
+
+    assert {"Rock music", "Popular music", "Luthéal music"} <= labels
+
+
+@pytest.mark.usefixtures("common_line")
+def test_a_common_word_alongside_another_word_of_the_phrase_is_kept(
+    vocab: VocabDatabase,
+) -> None:
+    found = {c.label: c for c in vocab.search("land use planning", vocabularies={"lcsh"})}
+
+    assert "Land use--Planning" in found
+    # Another word on an alternate form counts too: "Land use, Urban--Planning".
+    assert found["City planning"].matched_text == "Land use, Urban--Planning"
+
+
+@pytest.mark.usefixtures("common_line")
+def test_a_one_word_phrase_is_not_narrowed(vocab: VocabDatabase) -> None:
+    labels = {c.label for c in vocab.search("music")}
+
+    assert {"Rock music", "Popular music", "Luthéal music"} <= labels
+
+
+@pytest.mark.usefixtures("common_line")
+def test_a_heading_whose_wording_is_part_of_the_phrase_is_always_kept(
+    vocab: VocabDatabase, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept = [c for c in vocab.search("regional planning") if c.label == "Planning"]
+
+    assert {c.vocabulary for c in kept} == {"fast", "lcsh"}
+    assert all(c.matched_on != "exact" for c in kept)
+    # Without the exact-wording lookup, "planning" is its only link and it is skipped.
+    monkeypatch.setattr(search, "_LONGEST_RUN", 0)
+    assert "Planning" not in {c.label for c in vocab.search("regional planning")}
+
+
+@pytest.mark.usefixtures("common_line")
+def test_a_small_shortlist_is_never_narrowed(
+    database: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def search_road_maps() -> set[tuple[str, str, str]]:
+        opened = VocabDatabase(database)
+        try:
+            return {(c.vocabulary, c.category, c.label) for c in opened.search("road maps")}
+        finally:
+            opened.close()
+
+    # "maps" is in 2 headings, so common with the line at 1. "road" is in none.
+    monkeypatch.setattr(search, "_COMMON_WORD", 1)
+    assert ("lcgft", "genre_form", "Gravity anomaly maps") not in search_road_maps()
+
+    # LCGFT has 5 headings in the test database (one deleted), so with a line of 6 it is
+    # small. FAST topical, with 7, is not.
+    monkeypatch.setattr(search, "_SMALL_SHORTLIST", 6)
+    assert ("lcgft", "genre_form", "Gravity anomaly maps") in search_road_maps()
+    # A big shortlist is still narrowed: "music" is common with the line at 4.
+    monkeypatch.setattr(search, "_COMMON_WORD", 4)
+    opened = VocabDatabase(database)
+    try:
+        fast = {c.label for c in opened.search("rock music") if c.vocabulary == "fast"}
+    finally:
+        opened.close()
+    assert "Rock music" in fast
+    assert "Popular music" not in fast
+
+
+@pytest.mark.usefixtures("common_line")
+def test_word_counts_are_forgotten_after_a_while(
+    vocab: VocabDatabase, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(search, "_COUNTS_REMEMBERED", 2)
+    for phrase in ["rock music", "land use planning", "rock music"]:
+        labels = {c.label for c in vocab.search(phrase)}
+
+    assert "Rock music" in labels
+    assert "Popular music" not in labels
+
+
+def test_a_narrowed_query_needs_another_word_beside_a_common_one() -> None:
+    assert narrowed_query(["rock", "music"], {"music"}) == '"rock" OR ("music" AND ("rock"))'
+    assert narrowed_query(["United", "States"], {"United", "States"}) == (
+        '("United" AND ("States")) OR ("States" AND ("United"))'
+    )
+    assert narrowed_query(["music"], {"music"}) == '"music"'
+    assert narrowed_query(["rock", "music"], set()) == '"rock" OR "music"'
+
+
+def test_word_runs_are_every_stretch_of_the_phrase_up_to_a_length() -> None:
+    assert word_runs("Law and Legislation", 2) == {
+        "law",
+        "and",
+        "legislation",
+        "law and",
+        "and legislation",
+    }
+    assert "law and legislation" in word_runs("Law and Legislation", 8)
+    assert word_runs("", 8) == set()
 
 
 def test_the_command_line_prints_each_shortlist_under_its_name(
@@ -458,6 +577,25 @@ def test_only_a_repeated_identifier_is_skipped_quietly() -> None:
     with pytest.raises(sqlite3.IntegrityError):
         writer.add_heading(broken, 1)
     assert writer.conflicts == 0
+
+
+def test_terms_given_by_wording_are_linked_through_the_wording_index(
+    database: Path, tmp_path: Path
+) -> None:
+    # The build links terms before it gathers statistics, so check the plan without them.
+    copy = tmp_path / "vocab.sqlite"
+    shutil.copy(database, copy)
+    db = sqlite3.connect(copy)
+    db.execute("DROP TABLE IF EXISTS sqlite_stat1")
+    db.commit()
+    db.close()
+    db = sqlite3.connect(copy)
+    db.create_function("label_key", 1, str.casefold)
+    plan = " ".join(row[3] for row in db.execute("EXPLAIN QUERY PLAN " + build.LINK_BY_WORDING))
+    db.close()
+
+    assert "headings_label_key" in plan
+    assert "headings_list" not in plan
 
 
 def test_an_existing_snapshot_is_not_replaced_unless_asked(database: Path, tmp_path: Path) -> None:
