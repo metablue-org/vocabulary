@@ -28,9 +28,10 @@ uv run python -m metablue_vocab.build --fast-dir <folder with FAST zips> --lc-di
 uv run python -m metablue_vocab.search data/vocab/<date>/vocab.sqlite "urban planning"
 uv run python -m metablue_vocab.search data/vocab/<date>/vocab.sqlite "urban planning" --vocabulary lcsh --vocabulary lcgft
 uv run python -m metablue_vocab.measure data/vocab/<date>/vocab.sqlite
+uv run python -m metablue_vocab.recall data/vocab/<date>/vocab.sqlite recall-input.jsonl
 ```
 
-Each snapshot is kept as built. Add `--replace` to rebuild one that already exists. `measure` checks a snapshot against the spec's targets: it searches 300 headings in each vocabulary by their own labels and times those searches, times 40 fixed topic phrases on the first search after opening and again, then saves the results in a `measurements` folder next to the database. The design is in [ADR 0002](docs/adr/0002-local-vocabulary-database.md), and how LC's files are read is in [ADR 0004](docs/adr/0004-reading-lcsh-and-lcgft.md).
+Each snapshot is kept as built. Add `--replace` to rebuild one that already exists. `measure` checks a snapshot against the spec's targets: it searches 300 headings in each vocabulary by their own labels and times those searches, times 40 fixed topic phrases on the first search after opening and again, then saves the results in a `measurements` folder next to the database. `recall` measures whether LC's own headings for real books turn up near the top of their shortlists, using the file the Cataloging Assistant writes from its test set (`python -m metablue_cataloging.eval.phrases export`), and saves its results there too. The design is in [ADR 0002](docs/adr/0002-local-vocabulary-database.md), and how LC's files are read is in [ADR 0004](docs/adr/0004-reading-lcsh-and-lcgft.md).
 
 For development:
 

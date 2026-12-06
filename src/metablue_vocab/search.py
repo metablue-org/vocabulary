@@ -173,6 +173,18 @@ WHERE r.heading_id = ? AND r.kind = 'replaced_by'
 # A replacement can itself have been deleted and replaced. Chains in the sources are
 # short; this stops a loop in bad data.
 _MAX_REPLACEMENT_STEPS = 5
+# Headings worded exactly so, and places LC writes so (for with_wording).
+_WORDED = """
+SELECT uri FROM headings
+WHERE vocabulary = ? AND label_key = ? AND status = 'current' AND form != 'subdivision'
+ORDER BY id
+"""
+_LC_FORM = """
+SELECT DISTINCT h.uri FROM variants v JOIN headings h ON h.id = v.heading_id
+WHERE h.vocabulary = ? AND v.label_key = ? AND v.kind IN ('lc_form', 'geographic_subdivision')
+  AND h.status = 'current' AND h.form != 'subdivision'
+ORDER BY h.uri
+"""
 
 # Headings that have every word of the phrase, on the heading or an alternate form.
 _EVERY_WORD_LABEL = "SELECT rowid FROM heading_fts WHERE heading_fts MATCH ?"
@@ -395,6 +407,34 @@ class VocabDatabase:
                 step = later
                 if not step:
                     break
+        return found
+
+    def with_wording(
+        self, wording: str, vocabulary: str, lc_forms: bool = False
+    ) -> list[tuple[str, str]]:
+        """Current headings in one vocabulary worded exactly like this, letter case and
+        punctuation aside, as (uri, how) pairs.
+
+        "label" means the heading's own wording. With lc_forms, a place also matches by how
+        LC writes it ("lc_form"); FAST words places its own way. A deleted heading with
+        this wording leads to what replaced it ("replaced"). This is how a heading in a
+        record is found in the vocabulary; search is for phrases.
+        """
+        key = label_key(wording)
+        rows = self._db.execute(_WORDED, (vocabulary, key)).fetchall()
+        if rows:
+            return [(row["uri"], "label") for row in rows]
+        if lc_forms:
+            rows = self._db.execute(_LC_FORM, (vocabulary, key)).fetchall()
+            if rows:
+                return [(row["uri"], "lc_form") for row in rows]
+        found = []
+        for heading_id in self._replacements(key):
+            row = self._db.execute(
+                "SELECT uri, vocabulary FROM headings WHERE id = ?", (heading_id,)
+            ).fetchone()
+            if row["vocabulary"] == vocabulary:
+                found.append((row["uri"], "replaced"))
         return found
 
     def _with_every_word(self, phrase: str, heading_ids: set[int]) -> set[int]:
