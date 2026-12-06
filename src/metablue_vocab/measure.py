@@ -4,9 +4,11 @@
 
 It picks a fixed sample of current headings in each vocabulary (300 by default), searches
 each by its own label and counts how many come first in their own shortlist. It times
-every one of those searches. A heading's place in the sample comes from a fingerprint of
-its identifier and the seed, so running it again checks the same headings, and a later
-snapshot keeps the same sample except where headings were added or removed.
+every one of those searches. It also times a fixed list of 40 topic phrases, once just
+after opening the database (cold) and once more (warm). A heading's place in the sample
+comes from a fingerprint of its identifier and the seed, so running it again checks the
+same headings, and a later snapshot keeps the same sample except where headings were
+added or removed.
 
 The results are printed and saved as JSON in a "measurements" folder next to the database,
 with the snapshot date, so every snapshot is checked the same way and the numbers can be
@@ -40,6 +42,59 @@ TIME_SHARE = 0.95  # of searches under the limit
 SEED = 2026
 _SLOWEST_KEPT = 10
 
+# Topic phrases of the kind a harness pulls from a book, as used for ADR 0005. Timed cold,
+# the first time each is searched after opening the database, and warm, searched again.
+# Cold here means SQLite's own cache is empty; the computer may still hold the file in
+# memory from earlier use, so the first search after a restart can be slower.
+TOPIC_PHRASES = (
+    "urban planning",
+    "rock music",
+    "women in science",
+    "Civil War nursing",
+    "logging history Pacific Northwest",
+    "graphic novels",
+    "jazz musicians",
+    "climate change adaptation",
+    "Oregon Trail",
+    "Japanese Americans internment",
+    "cookbooks",
+    "detective fiction",
+    "Paris (France)",
+    "immigration policy United States",
+    "children's picture books",
+    "medieval architecture",
+    "artificial intelligence ethics",
+    "Shakespeare criticism",
+    "coal mining Appalachia",
+    "folk songs",
+    "World War 1939-1945",
+    "public libraries",
+    "bird watching",
+    "science fiction films",
+    "African American women authors",
+    "renewable energy",
+    "Mexico history revolution",
+    "maps",
+    "poetry anthologies",
+    "Buddhism Japan",
+    "watersheds Oregon",
+    "domestic architecture English influences",
+    "horror comics",
+    "mental health services",
+    "baseball history",
+    "quilting",
+    "Navajo Indians",
+    "opera",
+    "dinosaurs juvenile literature",
+    "economic history Great Britain",
+)
+# What each set of timed searches is called, in the report and the saved results.
+TIMED = {
+    "phrases_cold": "Topic phrases, cold",
+    "phrases_warm": "Topic phrases, warm",
+    "headings": "Sampled headings, by their own labels",
+}
+
 # The headings search may suggest: current, and not LC's subdivision records.
 _ELIGIBLE = """
 SELECT uri, label, category FROM headings
@@ -66,7 +121,7 @@ class OwnLabel:
 @dataclass
 class SearchTime:
     searches: int
-    first_search: float  # the first search after opening, often slower (a cold cache)
+    first_search: float  # the first of these searches
     median: float
     p95: float
     p99: float
@@ -106,16 +161,43 @@ def percentile(sorted_times: list[float], share: float) -> float:
     return sorted_times[index]
 
 
+def summarize(timed: list[tuple[str, float]]) -> SearchTime:
+    """How long a set of searches took, from (phrase, seconds) in the order they ran."""
+    times = sorted(seconds for _, seconds in timed)
+    return SearchTime(
+        searches=len(times),
+        first_search=timed[0][1] if timed else 0.0,
+        median=statistics.median(times) if times else 0.0,
+        p95=percentile(times, 0.95) if times else 0.0,
+        p99=percentile(times, 0.99) if times else 0.0,
+        slowest=times[-1] if times else 0.0,
+        under_limit=sum(seconds < TIME_LIMIT for seconds in times),
+        slowest_phrases=sorted(timed, key=lambda pair: -pair[1])[:_SLOWEST_KEPT],
+    )
+
+
+def _timed_searches(vocab: VocabDatabase, phrases: tuple[str, ...]) -> list[tuple[str, float]]:
+    timed = []
+    for phrase in phrases:
+        start = time.perf_counter()
+        vocab.search(phrase)
+        timed.append((phrase, time.perf_counter() - start))
+    return timed
+
+
 def measure(
     path: Path, size: int = SAMPLE_SIZE, seed: int = SEED
-) -> tuple[str, dict[str, OwnLabel], SearchTime]:
-    """Search each sampled heading by its label. Returns the snapshot date, the own-label
-    results for each vocabulary, and how long the searches took."""
+) -> tuple[str, dict[str, OwnLabel], dict[str, SearchTime]]:
+    """Time the topic phrases cold and warm, then search each sampled heading by its
+    label. Returns the snapshot date, the own-label results for each vocabulary, and how
+    long each set of searches took (keyed as in TIMED)."""
     samples = sample_headings(path, size, seed)
     vocab = VocabDatabase(path)
     results: dict[str, OwnLabel] = {}
     timed: list[tuple[str, float]] = []
     try:
+        cold = _timed_searches(vocab, TOPIC_PHRASES)
+        warm = _timed_searches(vocab, TOPIC_PHRASES)
         for vocabulary, headings in samples.items():
             result = results.setdefault(vocabulary, OwnLabel())
             for uri, label, category in headings:
@@ -148,31 +230,28 @@ def measure(
     finally:
         vocab.close()
 
-    times = sorted(seconds for _, seconds in timed)
-    search_time = SearchTime(
-        searches=len(times),
-        first_search=timed[0][1] if timed else 0.0,
-        median=statistics.median(times) if times else 0.0,
-        p95=percentile(times, 0.95) if times else 0.0,
-        p99=percentile(times, 0.99) if times else 0.0,
-        slowest=times[-1] if times else 0.0,
-        under_limit=sum(seconds < TIME_LIMIT for seconds in times),
-        slowest_phrases=sorted(timed, key=lambda pair: -pair[1])[:_SLOWEST_KEPT],
-    )
-    return snapshot_date, results, search_time
+    search_times = {
+        "phrases_cold": summarize(cold),
+        "phrases_warm": summarize(warm),
+        "headings": summarize(timed),
+    }
+    return snapshot_date, results, search_times
 
 
-def targets_met(results: dict[str, OwnLabel], search_time: SearchTime) -> dict[str, bool]:
+def targets_met(
+    results: dict[str, OwnLabel], search_times: dict[str, SearchTime]
+) -> dict[str, bool]:
+    """The search-time target has to be met by every set of searches, cold and warm."""
     return {
         "own_label": all(r.found_first == r.sampled for r in results.values()),
-        "search_time": search_time.under_limit >= TIME_SHARE * search_time.searches,
+        "search_time": all(t.under_limit >= TIME_SHARE * t.searches for t in search_times.values()),
     }
 
 
 def report(
     snapshot_date: str,
     results: dict[str, OwnLabel],
-    search_time: SearchTime,
+    search_times: dict[str, SearchTime],
     size: int,
     seed: int,
 ) -> str:
@@ -191,20 +270,20 @@ def report(
             where = f"came {miss.rank}" if miss.rank else "not in the results"
             instead = f'; first was "{miss.first_label}" {miss.first_uri}' if miss.first_uri else ""
             lines.append(f'    "{miss.label}" {miss.uri} {where}{instead}')
-    share = search_time.under_limit / search_time.searches if search_time.searches else 0.0
-    lines += [
-        "",
-        f"Search time over {search_time.searches} searches "
-        f"(target: {TIME_SHARE:.0%} under {TIME_LIMIT} s)",
-        f"  median {search_time.median:.2f} s, 95% within {search_time.p95:.2f} s, "
-        f"99% within {search_time.p99:.2f} s, slowest {search_time.slowest:.2f} s",
-        f"  {search_time.under_limit} of {search_time.searches} ({share:.1%}) "
-        f"under {TIME_LIMIT} s; the first search took {search_time.first_search:.2f} s",
-        "  Slowest:",
-    ]
-    for phrase, seconds in search_time.slowest_phrases[:5]:
-        lines.append(f"    {seconds:.2f} s  {phrase}")
-    met = targets_met(results, search_time)
+    lines += ["", f"Search time (target: {TIME_SHARE:.0%} under {TIME_LIMIT} s in each set)"]
+    for key, search_time in search_times.items():
+        share = search_time.under_limit / search_time.searches if search_time.searches else 0.0
+        lines += [
+            f"  {TIMED[key]}: {search_time.under_limit} of {search_time.searches} "
+            f"({share:.1%}) under {TIME_LIMIT} s",
+            f"    median {search_time.median:.2f} s, 95% within {search_time.p95:.2f} s, "
+            f"99% within {search_time.p99:.2f} s, slowest {search_time.slowest:.2f} s; "
+            f"the first took {search_time.first_search:.2f} s",
+            "    Slowest:",
+        ]
+        for phrase, seconds in search_time.slowest_phrases[:3]:
+            lines.append(f"      {seconds:.2f} s  {phrase}")
+    met = targets_met(results, search_times)
     lines += [
         "",
         "Own-label target " + ("met" if met["own_label"] else "MISSED"),
@@ -235,14 +314,14 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to an older encoding
     measured = datetime.now().astimezone()
-    snapshot_date, results, search_time = measure(args.database, args.sample, args.seed)
-    print(report(snapshot_date, results, search_time, args.sample, args.seed))
+    snapshot_date, results, search_times = measure(args.database, args.sample, args.seed)
+    print(report(snapshot_date, results, search_times, args.sample, args.seed))
 
     out = args.out or (
         args.database.parent / "measurements" / f"measure-{measured:%Y-%m-%d-%H%M%S}.json"
     )
     out.parent.mkdir(parents=True, exist_ok=True)
-    met = targets_met(results, search_time)
+    met = targets_met(results, search_times)
     saved = {
         "measured": measured.isoformat(timespec="seconds"),
         "snapshot_date": snapshot_date,
@@ -252,11 +331,11 @@ def main(argv: list[str] | None = None) -> int:
         "seed": args.seed,
         "targets": {
             "own_label": "every sampled heading found first",
-            "search_time": f"{TIME_SHARE:.0%} under {TIME_LIMIT} s",
+            "search_time": f"{TIME_SHARE:.0%} under {TIME_LIMIT} s in each set of searches",
         },
         "targets_met": met,
         "own_label": {vocabulary: asdict(result) for vocabulary, result in results.items()},
-        "search_time": asdict(search_time),
+        "search_time": {key: asdict(t) for key, t in search_times.items()},
     }
     out.write_text(json.dumps(saved, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"\nSaved to {out}")

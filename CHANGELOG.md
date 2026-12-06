@@ -11,5 +11,12 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 - FAST headings now find the LCSH headings they come from in the same database.
 - Searching the exact wording of a deleted heading returns what replaced it, marked "replaced", following replacements that were themselves replaced. The command line shows which old heading a result replaces.
 - Search returns a shortlist for each vocabulary and category, in a fixed order (LCSH, LCGFT, FAST), with each result's rank in its shortlist (ADR 0005). Headings with every word of the phrase come before partial matches, and a `vocabularies` filter limits search to the vocabularies a library uses.
-- `python -m metablue_vocab.measure` checks a snapshot against the spec's own-label and search-time targets, and saves the results with the snapshot date.
+- `python -m metablue_vocab.measure` checks a snapshot against the spec's own-label and search-time targets, and saves the results with the snapshot date. It also times 40 fixed topic phrases, on the first search after opening the database and again.
+
+### Changed
+- Search is faster on phrases with very common words like "United States", "New" or "literature" (ADR 0006). In topic, place and name shortlists, it skips headings whose only link to the phrase is one such word, unless the heading's exact wording is part of the phrase. Small shortlists, such as LCGFT and FAST genre terms, are never narrowed.
+- The database layout is now version 4: a new index finds the headings in one vocabulary and category. Snapshots built with an earlier layout need rebuilding.
+
+### Fixed
+- The build no longer risks matching LC's broader and related terms the slow way, which made it run for hours with the new index.
 - Spec, plan, status and tech stack documents, and the MetaBlue handbook's checks on every commit and in CI.

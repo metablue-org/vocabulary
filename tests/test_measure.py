@@ -7,8 +7,15 @@ from pathlib import Path
 import pytest
 
 from metablue_vocab import build
+from metablue_vocab.measure import (
+    TIMED,
+    TOPIC_PHRASES,
+    measure,
+    percentile,
+    sample_headings,
+    summarize,
+)
 from metablue_vocab.measure import main as measure_main
-from metablue_vocab.measure import measure, percentile, sample_headings
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -26,7 +33,7 @@ def database(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 def test_each_sampled_heading_is_found_first_by_its_own_label(database: Path) -> None:
-    snapshot_date, results, search_time = measure(database, size=8)
+    snapshot_date, results, search_times = measure(database, size=8)
 
     assert snapshot_date == "2026-01-01"
     assert list(results) == ["lcsh", "lcgft", "fast"]
@@ -34,8 +41,27 @@ def test_each_sampled_heading_is_found_first_by_its_own_label(database: Path) ->
         assert result.sampled > 0
         assert result.found_first == result.sampled
         assert result.misses == []
-    assert search_time.searches == sum(r.sampled for r in results.values())
-    assert search_time.median <= search_time.p95 <= search_time.p99 <= search_time.slowest
+    assert search_times["headings"].searches == sum(r.sampled for r in results.values())
+
+
+def test_the_topic_phrases_are_timed_cold_then_warm(database: Path) -> None:
+    _, _, search_times = measure(database, size=2)
+
+    assert list(search_times) == list(TIMED)
+    for key in ("phrases_cold", "phrases_warm"):
+        assert search_times[key].searches == len(TOPIC_PHRASES) == 40
+        assert {phrase for phrase, _ in search_times[key].slowest_phrases} <= set(TOPIC_PHRASES)
+    for search_time in search_times.values():
+        assert search_time.median <= search_time.p95 <= search_time.p99 <= search_time.slowest
+
+
+def test_a_summary_keeps_the_first_and_slowest_searches() -> None:
+    summary = summarize([("first", 0.2), ("slow", 0.9), ("quick", 0.1)])
+
+    assert (summary.searches, summary.first_search, summary.slowest) == (3, 0.2, 0.9)
+    assert summary.under_limit == 2
+    assert summary.slowest_phrases[0] == ("slow", 0.9)
+    assert summarize([]).searches == 0
 
 
 def test_the_sample_is_the_same_every_time_and_skips_what_search_never_suggests(
@@ -101,7 +127,9 @@ def test_the_command_saves_results_with_the_snapshot_date(
     assert (saved["sample_size"], saved["seed"]) == (4, 2026)
     assert saved["targets_met"] == {"own_label": True, "search_time": True}
     assert saved["own_label"]["lcgft"]["found_first"] == saved["own_label"]["lcgft"]["sampled"]
+    assert list(saved["search_time"]) == ["phrases_cold", "phrases_warm", "headings"]
     printed = capsys.readouterr().out
+    assert "Topic phrases, cold:" in printed
     assert "Snapshot 2026-01-01" in printed
     assert "LCGFT" in printed
     assert "Own-label target met" in printed

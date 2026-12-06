@@ -38,3 +38,31 @@ def fts_query(phrase: str, every_word: bool = False) -> str | None:
     if not words:
         return None
     return (" AND " if every_word else " OR ").join(f'"{w}"' for w in words)
+
+
+def narrowed_query(words: list[str], common: set[str]) -> str:
+    """A full-text query for the phrase's words that leaves out text whose only link to
+    the phrase is one common word (ADR 0006).
+
+    Each uncommon word matches on its own. A common word matches only alongside another
+    word of the phrase. With no common words, it is the same as fts_query.
+    """
+    parts = []
+    for word in words:
+        if word not in common:
+            parts.append(f'"{word}"')
+            continue
+        others = " OR ".join(f'"{other}"' for other in words if other != word)
+        parts.append(f'("{word}" AND ({others}))' if others else f'"{word}"')
+    return " OR ".join(parts)
+
+
+def word_runs(phrase: str, longest: int) -> set[str]:
+    """Every run of consecutive words in the phrase, up to this many words long, in the
+    form used for exact matching. Runs keep stopwords: "Law and legislation"."""
+    words = re.findall(r"\w+", nfc(phrase))
+    return {
+        label_key(" ".join(words[start:end]))
+        for start in range(len(words))
+        for end in range(start + 1, min(len(words), start + longest) + 1)
+    }
