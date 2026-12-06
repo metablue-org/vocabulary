@@ -2,7 +2,7 @@
 
 What works today. Updated with every change a user would notice.
 
-Last updated: 2026-12-05. Current phase: **Phase 1, Subject vocabularies complete** ([PLAN.md](PLAN.md)).
+Last updated: 2026-12-06. Current phase: **Phase 1, Subject vocabularies complete** ([PLAN.md](PLAN.md)).
 
 ## Works now
 
@@ -16,6 +16,16 @@ Last updated: 2026-12-05. Current phase: **Phase 1, Subject vocabularies complet
 - **Subdivision records** can be looked up, with LC's instructions for using them, but are never suggested as headings.
 - **An old heading leads to the current one.** Deleted headings (161,288 in FAST, 7,782 in LCSH, 193 in LCGFT) are never suggested. Searching a deleted heading's exact wording, as copied from an older record, returns what replaced it, marked "replaced" and ranked just after exact matches. Replacements that were themselves replaced are followed. In a sample of 571 deleted wordings, 519 were already found because LC and OCLC keep the old wording as another form of the new heading. This finds 47 more.
 - **Source errors caught:** FAST headings marked deleted (161,288 in the October 2024 files) are kept with their replacements and never suggested. The 19 identifiers OCLC gave to two unrelated headings each are recorded, and neither heading is suggested.
+- **Shortlist recall, first measurement (baseline).** For the 200 LC book records in the Cataloging Assistant's test set, `python -m metablue_vocab.recall` checks whether LC's own headings for each book come within the first 5 of their shortlist when searching with phrases about the book (it never sees LC's headings). On the 2026-12-03 snapshot, 615 of LC's headings could be scored: 483 topics, 59 places and 73 genre terms. LC's 81 name headings aren't in this database.
+
+  | Phrases searched | Top 5 | Top 10 | Top 20 |
+  |---|---|---|---|
+  | Written by a model from the title page and summary | 49% | 54% | 62% |
+  | Sentences of the record's summary (128 books have one) | 14% | 18% | 27% |
+  | The title and subtitle | 12% | 16% | 23% |
+  | All of these together | **52%** | 58% | 67% |
+
+  Genre terms do best (67% in the top 5 with every phrase). Of the 205 headings not in the top 20, 185 were never named by any phrase: the title page and summary didn't say what LC saw in the book, or the model chose other words ("Neurosciences" for LC's "Neurophysiology"). Searched by their own wording, those headings come first. So better phrases matter far more than search. The model phrases cost $0.03 for all 200 books.
 - **One command checks a snapshot** against the spec's targets (`python -m metablue_vocab.measure`): it searches 300 headings per vocabulary by their own labels, times those searches and 40 fixed topic phrases (on the first search after opening, and again), and saves the results with the snapshot date.
 
 ## Not built yet
@@ -27,7 +37,7 @@ Last updated: 2026-12-05. Current phase: **Phase 1, Subject vocabularies complet
 
 - Only a deleted heading's exact wording leads to its replacement. Word search doesn't look at deleted headings.
 - When LC replaced a heading with a name heading (2,537 LCSH headings), search can't suggest it, because names aren't in this database. Looking the old heading up still shows the replacement's identifier.
-- A heading with every word of the phrase ranks above a closer match with fewer words. For "city planning maps", "City planning--Washington (D.C.)--Maps" comes before "City planning". The shortlist-recall measurement will show whether that costs anything.
-- **Search skips some loose matches to stay fast.** In topic, place and name shortlists, a heading whose only link to the phrase is one word found in over 20,000 headings ("States", "family", "literature") is skipped, unless its exact wording is part of the phrase. On 900 sampled headings, 3% of topic and 6% of place shortlist entries changed, nearly all noise such as "Family psychotherapy" for "Joos family". Genre, time-period, event and meeting shortlists are never narrowed. The shortlist-recall measurement will show whether anything useful is lost.
+- A heading with every word of the phrase ranks above a closer match with fewer words. For "city planning maps", "City planning--Washington (D.C.)--Maps" comes before "City planning". In the recall measurement this cost 20 of 615 headings (about 3 points): a phrase like "Ghosts -- Minnesota" fills its shortlist with longer headings, and LC's plain "Ghosts" drops out of the top 20.
+- **Search skips some loose matches to stay fast.** In topic, place and name shortlists, a heading whose only link to the phrase is one word found in over 20,000 headings ("States", "family", "literature") is skipped, unless its exact wording is part of the phrase. On 900 sampled headings, 3% of topic and 6% of place shortlist entries changed, nearly all noise such as "Family psychotherapy" for "Joos family". Genre, time-period, event and meeting shortlists are never narrowed. The recall measurement didn't point to losses from this, but hasn't been compared with it switched off.
 - Speed depends on the computer being free. With a game running, the same searches took about twice as long.
-- Search quality has only been checked by finding headings from their own labels: 300 of 300 first in each of LCSH, LCGFT and FAST on the 2026-12-03 snapshot. That shows the build and exact matching work; real quality needs the shortlist-recall measurement.
+- Recall is measured on English books only, with phrases from the title page and summary. A cataloger also sees the contents and the text, which would name more of LC's topics. A model may also remember LC's headings for well-known books, which would flatter its phrases.

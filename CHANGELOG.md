@@ -11,6 +11,8 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 - FAST headings now find the LCSH headings they come from in the same database.
 - Searching the exact wording of a deleted heading returns what replaced it, marked "replaced", following replacements that were themselves replaced. The command line shows which old heading a result replaces.
 - Search returns a shortlist for each vocabulary and category, in a fixed order (LCSH, LCGFT, FAST), with each result's rank in its shortlist (ADR 0005). Headings with every word of the phrase come before partial matches, and a `vocabularies` filter limits search to the vocabularies a library uses.
+- `python -m metablue_vocab.recall` measures shortlist recall: whether LC's own headings for real books come near the top of their shortlist when searching with phrases about each book. LC's headings are matched to the longest established heading they start with; LC's place names are found in FAST when LCSH doesn't have them. The first baseline, on the Cataloging Assistant's 200 test books, is 52% in the top 5.
+- `VocabDatabase.with_wording` finds current headings worded exactly like a heading in a record, places by the form LC writes them in, and deleted headings' replacements.
 - `python -m metablue_vocab.measure` checks a snapshot against the spec's own-label and search-time targets, and saves the results with the snapshot date. It also times 40 fixed topic phrases, on the first search after opening the database and again.
 
 ### Changed
