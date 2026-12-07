@@ -52,7 +52,7 @@ A local, searchable copy of the vocabularies catalogers choose headings from: FA
 |---|---|---|
 | Real identifiers | Share of returned headings whose identifier exists in the source and is current | 100% |
 | Own-label retrieval | A heading is found first when searched by its own label | 300 of 300 sampled per vocabulary |
-| Shortlist recall | For the Cataloging Assistant's 200 LC test records, share of LC's own subject headings that appear in the first 5 of their shortlist | Baseline 52% on the 2026-12-03 snapshot, with every phrase source pooled (49% with model phrases alone). Target to be set with the subjects step |
+| Shortlist recall | For the Cataloging Assistant's 200 LC test records, share of LC's own subject headings that appear in the first 5 of their shortlist | Baseline 52% on the 2026-12-03 snapshot, with every phrase source pooled (49% with model phrases alone); 60% after ADR 0007. Target to be set with the subjects step |
 | Search time | Time for a typical search | Under 0.5 seconds for 95% of searches |
 | Build | Time and size of a full build on a laptop | Reported for every snapshot |
 

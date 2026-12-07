@@ -16,6 +16,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 - `python -m metablue_vocab.measure` checks a snapshot against the spec's own-label and search-time targets, and saves the results with the snapshot date. It also times 40 fixed topic phrases, on the first search after opening the database and again.
 
 ### Changed
+- A phrase written as LC builds headings, a main heading and subdivisions joined by double dashes ("Ghosts -- Minnesota"), matches with or without spaces around the dashes, and its main heading ("Ghosts") comes right after exact matches, ahead of headings that only share its words (ADR 0007). Results found this way are marked "main". Shortlist recall on the Cataloging Assistant's 200 test books rose from 52% to 60% in the top 5.
 - Search is faster on phrases with very common words like "United States", "New" or "literature" (ADR 0006). In topic, place and name shortlists, it skips headings whose only link to the phrase is one such word, unless the heading's exact wording is part of the phrase. Small shortlists, such as LCGFT and FAST genre terms, are never narrowed.
 - The database layout is now version 4: a new index finds the headings in one vocabulary and category. Snapshots built with an earlier layout need rebuilding.
 

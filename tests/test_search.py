@@ -13,7 +13,7 @@ from metablue_vocab.model import Heading
 from metablue_vocab.schema import TABLES
 from metablue_vocab.search import VocabDatabase, shortlist_order
 from metablue_vocab.search import main as search_main
-from metablue_vocab.text import narrowed_query, word_runs
+from metablue_vocab.text import heading_parts, narrowed_query, word_runs
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CITY_PLANNING = "http://id.worldcat.org/fast/862177"
@@ -674,3 +674,57 @@ def test_a_failed_build_leaves_nothing_behind(tmp_path: Path) -> None:
         )
 
     assert list(destination.parent.iterdir()) == []
+
+
+# --- phrases written as LC builds headings (ADR 0007) ----------------------------------
+
+
+def lcsh_topics(vocab: VocabDatabase, phrase: str) -> list[tuple[str, str, str]]:
+    hits = vocab.search(phrase, categories={"topical"}, vocabularies={"lcsh"})
+    return [(c.label, c.matched_on, c.matched_text) for c in hits]
+
+
+def test_a_phrases_main_heading_comes_before_headings_that_share_its_words(
+    vocab: VocabDatabase,
+) -> None:
+    # "Land use--Planning" has every word of the phrase, but the cataloger wrote
+    # "Planning" as the main heading.
+    found = lcsh_topics(vocab, "Planning -- Land use")
+
+    assert found[0] == ("Planning", "main", "Planning")
+    assert found[1][0] == "Land use--Planning"
+
+
+def test_dashes_match_with_or_without_spaces(vocab: VocabDatabase) -> None:
+    assert lcsh_topics(vocab, "Land use -- Planning")[0] == (
+        "Land use--Planning",
+        "exact",
+        "Land use--Planning",
+    )
+
+
+def test_the_longest_established_part_comes_first(vocab: VocabDatabase) -> None:
+    found = lcsh_topics(vocab, "Land use -- Planning -- Oregon")
+
+    assert found[0] == ("Land use--Planning", "main", "Land use--Planning")
+
+
+def test_a_main_heading_is_found_by_its_alternate_forms(vocab: VocabDatabase) -> None:
+    assert lcsh_topics(vocab, "Urban planning -- Oregon")[0] == (
+        "City planning",
+        "main",
+        "Urban planning",
+    )
+    # LC keeps a replaced heading's old wording as an alternate form of the new one.
+    assert lcsh_topics(vocab, "Child concentration camp inmates -- Oregon")[0] == (
+        "Child internment camp inmates",
+        "main",
+        "Child concentration camp inmates",
+    )
+
+
+def test_a_phrase_splits_into_its_main_heading_and_subdivisions() -> None:
+    assert heading_parts("Ghosts -- Minnesota") == ["Ghosts", "Minnesota"]
+    assert heading_parts("Music--Psychological aspects") == ["Music", "Psychological aspects"]
+    assert heading_parts("Ghosts") == ["Ghosts"]
+    assert heading_parts(" -- ") == []
