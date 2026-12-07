@@ -1,26 +1,65 @@
 # MetaBlue Vocabulary
 
-> **Alpha: version 0.1.0 is ready for MetaBlue tools to build on; expect changes before 1.0.** See [what works today](docs/STATUS.md).
+> **Early version (0.1.0): a promising start, with more work to do.** See [what works today](docs/STATUS.md).
 
-A local, searchable copy of the vocabularies catalogers choose headings from: FAST, the Library of Congress Subject Headings (LCSH), LC Genre/Form Terms (LCGFT) and the LC Classification outline. Each heading keeps its real identifier, its notes, and its broader, narrower and related terms, so software (and the AI models inside it) can only suggest headings that actually exist.
+A free copy of the subject vocabularies most US academic library catalogers use, searchable on your own computer:
+- the Library of Congress Subject Headings (LCSH);
+- LC Genre/Form Terms (LCGFT);
+- the FAST subject headings;
+- the outline of the LC Classification.
 
-It's part of [MetaBlue](https://github.com/metablue-org): free, open-source tools for library technical services. The MetaBlue Cataloging Assistant uses it to suggest subject headings, and other MetaBlue tools can too.
+It's built so that an AI agent helping with cataloging can find and suggest subject headings that really exist.
 
-## Why a local copy
+## Why it matters
 
-- **Real headings only.** Every identifier a tool suggests is read from this database, so it can't be made up.
-- **Context, not just labels.** Notes and related terms help people and models tell similar headings apart.
-- **Fast and polite.** Thousands of lookups a day stay on your machine instead of going to id.loc.gov.
+Libraries have tried asking AI chatbots to assign subject headings, and the results have disappointed. Published tests found headings that don't exist, headings too broad to be useful, and too little time saved to be worth it. Part of the problem is how the chatbot was asked: it had to recall hundreds of thousands of headings from memory, with nothing to check its answers against.
 
-## What works today
+This project takes a different approach. The agent doesn't write headings from memory. It searches the real vocabularies and chooses from what it finds, and each choice can be checked against the published vocabulary. It's meant for anyone building a tool where an agent suggests subject headings for a cataloger to review. We're developing it further, and we'll shape it with feedback from working catalogers.
 
-LCSH (with its subdivision records), LCGFT, FAST (all nine facets) and the LC Classification outline, in one SQLite file per dated snapshot, with word search that returns a shortlist for each vocabulary and category. See [STATUS.md](docs/STATUS.md) and the [plan](docs/PLAN.md).
+## What it can do today
 
-## Getting started
+- **Search all four vocabularies at once.** Type a short phrase, such as "urban planning" or "Ghosts -- Minnesota". You get the best-matching headings, 5 by default, in a separate list for each kind of heading: LCSH topics, LCSH places, LCGFT genre terms, FAST topics and so on. Separate lists mean a long run of topics can't push the places or genre terms out of view.
+- **Show everything about one heading:**
+  - whether it's still in use, or what replaced it;
+  - what it covers, from the notes in its LCSH, LCGFT or FAST entry;
+  - which broader, narrower and related headings it connects to;
+  - which LC class numbers go with it.
+- **Lead from an old heading to its replacement.** Searching a heading LC has since replaced finds the current one, marked as the replacement.
+- **Run on your own computer,** with no internet connection, account or paid AI service.
 
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+. It needs no other software: search uses SQLite's built-in full-text search.
+## What's in it, and what isn't
 
-The database builds from files you download yourself: OCLC's FAST MARCXML zips, LC's LCSH and LCGFT files (MADS/RDF as JSON-LD, from [id.loc.gov/download](https://id.loc.gov/download/), kept in a folder named for the download date), and the LC Classification outline as a text file with one range per line.
+- **LCSH and LCGFT** come from the Library of Congress's free downloads at [id.loc.gov](https://id.loc.gov/download/). They're in the public domain in the United States.
+- **FAST** here means only the FAST subject headings that OCLC publishes as open data under the [ODC Attribution License](https://opendatacommons.org/licenses/by/1-0/). This project doesn't use, contain or share WorldCat bibliographic records or any other OCLC data.
+- **The LC Classification outline** has about 6,600 class ranges, converted from LC's published outline. It's in the public domain in the United States.
+- **Not included:** other schemes, such as Dewey, BISAC, MeSH and LC's Children's Subject Headings, and the LC Name Authority File.
+
+The project doesn't share a ready-made database. Each person builds their own copy from files they download from the Library of Congress and from OCLC's FAST download page.
+
+## How to use it
+
+For now, setting it up takes some comfort with typing commands, or a colleague who has it. We plan to make it easier. The steps:
+
+1. **Get this project's files.** At the top of this page, choose the green **Code** button, then **Download ZIP**, and unzip it. You don't need a GitHub account.
+2. **Install uv,** a free program that sets up everything else this project needs. The [uv website](https://docs.astral.sh/uv/) has a one-line installer for Windows, Mac and Linux.
+3. **Download the vocabulary files,** about 340 MB in all:
+   - the LCSH and LCGFT files from [id.loc.gov/download](https://id.loc.gov/download/);
+   - the FAST files from OCLC's FAST download page;
+   - the LC Classification outline file. We'll add it to this project's files soon; until then, ask us for it.
+4. **Build your copy.** One command, typed in the project's folder, reads those files and builds a single 1.8 GB database file. It takes about 15 minutes on a laptop.
+5. **Search it.** Type a command with a phrase, and the matching headings appear in the window.
+6. **Connect it to an AI agent.** Programmers can call it from their own tools. "For developers" below lists exactly what it offers.
+
+## For developers
+
+### Commands
+
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+. Nothing else: search uses SQLite's built-in full-text search.
+
+The build reads files you download yourself:
+- the FAST MARCXML zip files;
+- LC's LCSH and LCGFT files (MADS/RDF as JSON-LD, from [id.loc.gov/download](https://id.loc.gov/download/)), kept in a folder named for the download date;
+- the LC Classification outline as a text file with one range per line.
 
 ```
 uv sync
@@ -31,11 +70,15 @@ uv run python -m metablue_vocab.measure data/vocab/<date>/vocab.sqlite
 uv run python -m metablue_vocab.recall data/vocab/<date>/vocab.sqlite recall-input.jsonl
 ```
 
-Each snapshot is kept as built. Add `--replace` to rebuild one that already exists. `measure` checks a snapshot against the spec's targets: it searches 300 headings in each vocabulary by their own labels and times those searches, times 40 fixed topic phrases on the first search after opening and again, then saves the results in a `measurements` folder next to the database. `recall` measures whether LC's own headings for real books turn up near the top of their shortlists, using the file the Cataloging Assistant writes from its test set (`python -m metablue_cataloging.eval.phrases export`), and saves its results there too. The design is in [ADR 0002](docs/adr/0002-local-vocabulary-database.md), and how LC's files are read is in [ADR 0004](docs/adr/0004-reading-lcsh-and-lcgft.md).
+- **Snapshots.** Each snapshot is kept as built. Add `--replace` to rebuild one that already exists.
+- **`measure`** checks a snapshot against the spec's targets. It searches 300 headings in each vocabulary by their own labels and times those searches. It also times 40 fixed topic phrases, on the first search after opening and again. Results are saved in a `measurements` folder next to the database.
+- **`recall`** measures whether LC's own headings for real books turn up near the top of the results. It reads a file of test books: one JSON line per book, with LC's headings and the phrases to search with (the format is described in `metablue_vocab/recall.py`). Results are saved in the same folder.
 
-## Using it from another tool
+The design is in [ADR 0002](docs/adr/0002-local-vocabulary-database.md). How LC's files are read is in [ADR 0004](docs/adr/0004-reading-lcsh-and-lcgft.md).
 
-The MetaBlue Cataloging Assistant, and any other Python tool, uses the package directly. Version 0.1.0 is the first one meant for that. Install it from its tag:
+### Installing it in your own tool
+
+Install a fixed version from its tag:
 
 ```
 uv add "metablue-vocabulary @ git+https://github.com/metablue-org/vocabulary@v0.1.0"
@@ -59,10 +102,10 @@ with VocabDatabase(Path("data/vocab/2026-12-03/vocab.sqlite")) as vocab:
 | Call | What it does | What comes back |
 |---|---|---|
 | `VocabDatabase(path)` | Opens a snapshot, read-only. Use it in a `with` block, or call `close()`. | Raises `FileNotFoundError` if there's no file, and `ValueError` if the snapshot was built with a different layout (rebuild it). |
-| `search(phrase, per_category=5, categories=None, vocabularies=None)` | Word search for a short topic phrase ([ADR 0005](docs/adr/0005-shortlists-per-vocabulary.md)). `categories` and `vocabularies` are sets that narrow it, such as `{"topical"}` or `{"lcsh", "lcgft"}`. | A list of `Candidate`: up to `per_category` results for each vocabulary and category, one shortlist after another (LCSH, then LCGFT, then FAST). |
+| `search(phrase, per_category=5, categories=None, vocabularies=None)` | Word search for a short topic phrase ([ADR 0005](docs/adr/0005-shortlists-per-vocabulary.md)). `categories` and `vocabularies` are sets that narrow it, such as `{"topical"}` or `{"lcsh", "lcgft"}`. | A list of `Candidate`: up to `per_category` results for each vocabulary and category, one list after another (LCSH, then LCGFT, then FAST). |
 | `heading(uri)` | Everything stored about one heading, current or not. This is also how a tool checks a link before using it. | A dict (below), or `None` if the URI isn't in the vocabulary. |
-| `with_wording(wording, vocabulary, lc_forms=False)` | Finds a heading by its exact wording, as copied from a record, ignoring letter case and spacing. With `lc_forms`, a place also matches by how LC writes it. | A list of `(uri, how)` pairs. `how` is `"label"`, `"lc_form"` or `"replaced"` (the wording belongs to a deleted heading; the URI is what replaced it). |
-| `notices()` | The license notices for the data in this snapshot. A tool that shows or shares FAST data must show them. | A list of strings. |
+| `with_wording(wording, vocabulary, lc_forms=False)` | Finds a heading by its exact wording, ignoring letter case and spacing. With `lc_forms`, a place also matches by how LC writes it. | A list of `(uri, how)` pairs. `how` is `"label"`, `"lc_form"` or `"replaced"` (the wording belongs to a deleted heading; the URI is what replaced it). |
+| `notices()` | The license notices for the data in this snapshot. A tool that shows or shares FAST headings must show them. | A list of strings. |
 | `snapshot_date` | The snapshot's date. | A string such as `"2026-12-03"`. |
 
 One `VocabDatabase` can be used for many searches; it remembers word counts while open. Open one per thread.
@@ -73,13 +116,13 @@ One `VocabDatabase` can be used for many searches; it remembers word counts whil
 |---|---|
 | `uri` | The heading's identifier: id.loc.gov for LCSH and LCGFT, id.worldcat.org for FAST. |
 | `vocabulary` | `"lcsh"`, `"lcgft"` or `"fast"`. |
-| `category` | Which shortlist it's in: `"topical"`, `"geographic"`, `"genre_form"`, `"chronological"`, `"event"`, `"personal"`, `"corporate"`, `"meeting"` or `"title"`. |
+| `category` | Which list it's in: `"topical"`, `"geographic"`, `"genre_form"`, `"chronological"`, `"event"`, `"personal"`, `"corporate"`, `"meeting"` or `"title"`. |
 | `label` | The heading as the vocabulary writes it, such as `"Land use--Planning"`. |
-| `rank` | Its place in its own shortlist, from 1. Ranks aren't comparable across shortlists. |
+| `rank` | Its place in its own list, from 1. Ranks aren't comparable across lists. |
 | `matched_on` | Why it was suggested: `"exact"` (the phrase is its wording or an alternate form), `"main"` (the phrase's main heading, [ADR 0007](docs/adr/0007-main-heading-of-a-phrase.md)), `"replaced"` (the phrase is a deleted heading's wording), `"label"` or `"variant"` (words matched its label or an alternate form). |
 | `matched_text` | The wording that matched, for showing a cataloger why. |
-| `score` | The word-match score used to order results inside a shortlist. Not meaningful on its own. |
-| `usage_wc` | How many WorldCat records use the heading. FAST only; `None` for LCSH and LCGFT. |
+| `score` | The word-match score used to order results inside a list. Not meaningful on its own. |
+| `usage_wc` | The usage count given in the FAST files for the heading. FAST only; `None` for LCSH and LCGFT. |
 
 Search never suggests deleted headings, subdivision records or headings whose identifier the source gave to two different headings.
 
@@ -87,17 +130,17 @@ Search never suggests deleted headings, subdivision records or headings whose id
 
 | Key | Meaning |
 |---|---|
-| `uri`, `local_id`, `vocabulary`, `category`, `label`, `marc_tag` | Who the heading is. `marc_tag` is the authority record's heading field (150, 151, 155 and so on). |
+| `uri`, `local_id`, `vocabulary`, `category`, `label`, `marc_tag` | Who the heading is. `marc_tag` is the heading's field in the authority data (150, 151, 155 and so on). |
 | `status` | `"current"`, `"deleted"` or `"conflict"`. Only a current heading may be used in a record. |
 | `form` | `"simple"`, `"precombined"` (a heading with subdivisions, whose parts are listed as `component` relations) or `"subdivision"` (only ever follows another heading). |
-| `usage_wc`, `usage_lc`, `coordinates` | FAST's usage counts and a place's coordinates; `None` elsewhere. |
+| `usage_wc`, `usage_lc`, `coordinates` | Usage counts and a place's coordinates, as given in the FAST files; `None` elsewhere. |
 | `variants` | Other wordings: `label`, `kind` (`used_for`, `lc_form`, `earlier_form` or `geographic_subdivision`) and `uri`. |
 | `relations` | `kind` (`broader`, `related`, `component`, `replaced_by`, `earlier` or `later`), `target_uri`, `target_label`, `target_status` (`None` if the target isn't in the vocabulary) and `position` (for components). |
 | `narrower` | Current headings that list this one as broader: `uri` and `label`. |
-| `notes` | `marc_tag` and `text` of LC's and OCLC's notes, such as scope notes. |
+| `notes` | `marc_tag` and `text` of the notes in the heading's LCSH, LCGFT or FAST entry, such as scope notes. |
 | `class_numbers` | `start`, `end`, `caption`, and where they fall in the LC Classification outline: `outline_code` and `outline_path`. |
 | `lc_links` | For FAST headings, the LC heading they come from: `vocabulary`, `lc_id`, `uri`, `label`, `marc_tag`. |
-| `external_links` | Links to other sources (Wikidata, VIAF, GeoNames and others): `source`, `url`, `label`, `relation`. |
+| `external_links` | Links to other sources given in the vocabulary data (Wikidata, VIAF, GeoNames and others): `source`, `url`, `label`, `relation`. |
 | `codes` | LC's geographic area code (`gac`) and pattern group (`lc_pattern`). |
 | `conflicts` | When `status` is `"conflict"`, the other heading the source gave the same identifier. |
 
@@ -105,11 +148,12 @@ Keys not listed here (`id`, `label_key`, `source_id`) are internal.
 
 ### What "stable" means
 
-The calls, fields and keys above are the package's interface. It follows [Semantic Versioning](https://semver.org/): while the version starts with 0, a minor version (0.2.0) may change the interface, and the [changelog](CHANGELOG.md) says how. A patch version (0.1.1) never does. The database layout has its own number (`SCHEMA_VERSION`, now 4). A new layout means rebuilding snapshots, and it always comes with a new minor version. Everything else in the package, including the module layout and the command-line output, may change at any time.
+- **The interface.** The calls, fields and keys above are the package's interface. It follows [Semantic Versioning](https://semver.org/).
+- **Versions.** While the version starts with 0, a minor version (0.2.0) may change the interface, and the [changelog](CHANGELOG.md) says how. A patch version (0.1.1) never does.
+- **The database layout** has its own number (`SCHEMA_VERSION`, now 4). A new layout means rebuilding snapshots, and it always comes with a new minor version.
+- **Everything else** in the package, including the module layout and the command-line output, may change at any time.
 
-## Development
-
-For development:
+### Checks
 
 ```
 uv run pre-commit install          # checks run on every commit
@@ -125,11 +169,12 @@ This project follows the [MetaBlue handbook](https://github.com/metablue-org/han
 - [Status](docs/STATUS.md): what works today
 - [Tech stack](docs/TECH_STACK.md)
 - [Decision records](docs/adr/)
+- [Delivery briefs](docs/briefs/): plain-language summaries of each phase
 - [Changelog](CHANGELOG.md)
 
 ## Data licenses
 
-FAST data is © OCLC, made available under the [ODC Attribution License](https://opendatacommons.org/licenses/by/1-0/). Anyone who shares a database built from it must include that notice. Library of Congress vocabularies are in the public domain in the United States. See [NOTICE](NOTICE).
+The FAST subject headings are © OCLC, made available under the [ODC Attribution License](https://opendatacommons.org/licenses/by/1-0/). Anyone who shares a database built from them must include that notice. Library of Congress vocabularies (LCSH, LCGFT and the LC Classification outline) are in the public domain in the United States. See [NOTICE](NOTICE).
 
 ## License
 
