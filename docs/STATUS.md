@@ -2,7 +2,7 @@
 
 What works today. Updated with every change a user would notice.
 
-Last updated: 2026-12-06. Current phase: **Phase 1, Subject vocabularies complete** ([PLAN.md](PLAN.md)).
+Last updated: 2026-12-06. Current phase: **Phase 2, Better context** ([PLAN.md](PLAN.md)). Phase 1 is done and tagged as version 0.1.0 ([delivery brief](briefs/2026-12-06-subject-vocabularies-0-1-0.md)).
 
 ## Works now
 

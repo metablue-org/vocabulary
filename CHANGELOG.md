@@ -4,6 +4,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+- The LC Classification outline (6,571 class ranges, converted from LC's published PDFs) is included in the `lcc` folder, and the build uses it unless told otherwise, so nobody has to convert it themselves.
+
 ## [0.1.0] - 2026-12-06
 
 The first version for other tools to depend on. The README documents what a tool calls and what comes back.

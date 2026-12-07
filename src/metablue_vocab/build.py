@@ -30,6 +30,8 @@ from metablue_vocab.text import label_key, nfc
 
 LCC_URL = "https://www.loc.gov/aba/cataloging/classification/lcco/"
 LCC_NOTICE = "Library of Congress Classification Outline. Public domain in the United States."
+# The outline converted from LC's PDFs, kept in this project so nobody has to convert it.
+SHIPPED_OUTLINE = Path(__file__).resolve().parents[2] / "lcc" / "lcc-outline.txt"
 # OCLC's October 2024 release gives 19 identifiers to two headings each. Many more
 # than that would mean something is wrong with the files, so the build stops.
 MAX_ID_CONFLICTS = 100
@@ -523,7 +525,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--lc-dir", type=Path, required=True, help="folder with LC's LCSH and LCGFT downloads"
     )
-    parser.add_argument("--lcc-outline", type=Path, required=True, help="LCC outline text file")
+    parser.add_argument(
+        "--lcc-outline",
+        type=Path,
+        default=SHIPPED_OUTLINE,
+        help="LCC outline text file (default: the one in this project's lcc folder)",
+    )
     parser.add_argument("--out", type=Path, default=Path("data/vocab"))
     parser.add_argument("--snapshot", default=date.today().isoformat())
     parser.add_argument(
