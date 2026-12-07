@@ -21,6 +21,14 @@ def label_key(label: str) -> str:
     return " ".join(nfc(label).casefold().split())
 
 
+def heading_parts(phrase: str) -> list[str]:
+    """A phrase's main heading and subdivisions, split at LC's double dashes (ADR 0007).
+
+    "Ghosts -- Minnesota" gives ["Ghosts", "Minnesota"]. A phrase without dashes is one part.
+    """
+    return [part.strip() for part in nfc(phrase).split("--") if part.strip()]
+
+
 def search_words(phrase: str) -> list[str]:
     """The words of a topic phrase that search uses: each once, without the stopwords."""
     words = re.findall(r"\w+", nfc(phrase))

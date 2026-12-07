@@ -21,6 +21,12 @@ good genre term for a book about the Bowring family, though "family" is its only
 A phrase that is the exact wording of a deleted heading finds what replaced it, marked
 "replaced" and ranked just after exact matches. That is how an old heading copied from
 an existing record leads to the current one.
+
+A phrase written as LC builds headings, a main heading and subdivisions joined by double
+dashes ("Ghosts -- Minnesota"), is matched exactly with or without spaces around the
+dashes. If no heading has the whole wording, its main heading ("Ghosts"), with as many
+of the subdivisions as an established heading has, comes next, marked "main", ahead of
+headings that merely share words (ADR 0007).
 """
 
 import argparse
@@ -33,8 +39,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from metablue_vocab.schema import SCHEMA_VERSION
-from metablue_vocab.text import fts_query, label_key, narrowed_query, search_words, word_runs
+from metablue_vocab.text import (
+    fts_query,
+    heading_parts,
+    label_key,
+    narrowed_query,
+    search_words,
+    word_runs,
+)
 
+# Where headings with no exact match on the phrase or its main heading are sorted.
+_NO_TIER = 1_000_000
 # The usual constant for reciprocal rank fusion (Cormack et al., 2009).
 _RRF_K = 60
 # How deep each ranked list goes before they are combined. Fixed, so asking for
@@ -209,7 +224,7 @@ class Candidate:
     vocabulary: str
     category: str
     label: str
-    matched_on: str  # exact, replaced, label or variant
+    matched_on: str  # exact, main (ADR 0007), replaced, label or variant
     matched_text: str
     score: float
     usage_wc: int | None
@@ -287,19 +302,25 @@ class VocabDatabase:
                     matched[heading_id] = (kind, row["matched"])
 
         # id -> 0 for an exact match on the heading, 1 on an alternate form, 2 for the
-        # replacement of a deleted heading with this exact wording. Others come after.
+        # replacement of a deleted heading with this exact wording. Then the same three
+        # for the phrase's main heading, with one subdivision fewer each time (ADR 0007).
+        # Others come after.
         tier: dict[int, int] = {}
-        key = label_key(phrase)
-        for row in self._db.execute(_EXACT_SEARCH, (key, key)):
-            if row["id"] not in tier:
-                tier[row["id"]] = row["tier"]
-                matched[row["id"]] = ("exact", row["matched"])
-                scores.setdefault(row["id"], 0.0)
-        for heading_id, old_wording in self._replacements(key).items():
-            if heading_id not in tier:
-                tier[heading_id] = 2
-                matched[heading_id] = ("replaced", old_wording)
-                scores.setdefault(heading_id, 0.0)
+        parts = heading_parts(phrase)
+        wordings = ["--".join(parts[:n]) for n in range(len(parts), 0, -1)] or [phrase]
+        for step, wording in enumerate(wordings):
+            how = "exact" if step == 0 else "main"
+            key = label_key(wording)
+            for row in self._db.execute(_EXACT_SEARCH, (key, key)):
+                if row["id"] not in tier:
+                    tier[row["id"]] = 3 * step + row["tier"]
+                    matched[row["id"]] = (how, row["matched"])
+                    scores.setdefault(row["id"], 0.0)
+            for heading_id, old_wording in self._replacements(key).items():
+                if heading_id not in tier:
+                    tier[heading_id] = 3 * step + 2
+                    matched[heading_id] = ("replaced", old_wording)
+                    scores.setdefault(heading_id, 0.0)
 
         rows: list[tuple[int, sqlite3.Row]] = []
         for heading_id in scores:
@@ -315,7 +336,7 @@ class VocabDatabase:
         rows.sort(
             key=lambda pair: (
                 shortlist_order(pair[1]["vocabulary"], pair[1]["category"]),
-                tier.get(pair[0], 3),
+                tier.get(pair[0], _NO_TIER),
                 pair[0] not in every_word,
                 -scores[pair[0]],
                 -(pair[1]["usage_wc"] or 0),
