@@ -44,13 +44,14 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 
 ## Phase 2: Better context (January 2027)
 
-**A tool can:** read a short, labeled description of each LCSH and LCGFT heading, if it helps.
+**A tool can:** read a short, labeled description of each LCSH and LCGFT heading, and find more of the right headings by meaning or by searching again, if these help.
 
 **Done when:**
 - [ ] A decision record chooses how description generation calls models
 - [ ] A sample of a few hundred descriptions is tested against plain search, and the result recorded
 - [ ] If they help: the owner approves the full run (estimated $10-25) and descriptions are added to search; if not, they stay as reading context only
 - [ ] Meaning-based search is measured against word search, and kept only if it's better
+- [ ] Letting an agent see search results and search again is measured on the 200-book recall check, against the Phase 1 result and meaning-based search, with its cost per book, and a decision record says whether to adopt it (VOC #28)
 
 ## Later
 
