@@ -4,7 +4,14 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-06
+
+The first version for other tools to depend on. The README documents what a tool calls and what comes back.
+
 ### Added
+- The package interface: `VocabDatabase`, `Candidate`, `SCHEMA_VERSION`, `VOCABULARY_ORDER`, `CATEGORY_ORDER` and `__version__` can be imported from `metablue_vocab`. Anything else is internal.
+- `VocabDatabase` works in a `with` block, which closes it.
+- The package ships its type information (`py.typed`), so tools that check types can check their calls to it.
 - Moved from the MetaBlue Cataloging Assistant into its own repository (ADR 0003), as the `metablue_vocab` package with no runtime dependencies.
 - FAST (all nine facets) and the LC Classification outline in one SQLite file per dated snapshot, with word search over headings and their "used for" forms. Deleted FAST headings are kept with what replaced them, and are never suggested.
 - LCSH (with its subdivision records) and LCGFT, read from LC's bulk files at id.loc.gov (ADR 0004). Each heading keeps its notes, alternate and earlier forms, broader and related terms, class numbers, geographic area code and pattern group. Pre-combined headings list their parts in order. Deleted headings point to their replacements, including ones in LCGFT. Subdivision records can be looked up but are never suggested as headings. LC's generated place forms ("Oregon--Trail Creek Watershed (Jackson County)") find their place.

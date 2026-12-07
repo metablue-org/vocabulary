@@ -4,7 +4,7 @@ The order we build the [spec](SPEC.md) in, and how we know each phase is done. A
 
 Each phase is a milestone on the MetaBlue project board, and each work item becomes one or more GitHub issues.
 
-Last reviewed: 2026-12-02.
+Last reviewed: 2026-12-06.
 
 ## Phase 0: Foundation (done, December 2026)
 
@@ -31,7 +31,7 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 **Work items:**
 1. **LCSH and LCGFT**
    - [x] Parse the id.loc.gov bulk files for LCSH and LCGFT, including notes and links ([ADR 0004](adr/0004-reading-lcsh-and-lcgft.md))
-   - [ ] Link LCSH and FAST headings to LCC ranges, and FAST places to LC names
+   - [x] Link LCSH and FAST headings to LCC ranges, and FAST places to LC names
    - [x] Mark deprecated headings with what replaced them
 2. **Search**
    - [x] Search across all four vocabularies, best few per category, combined by rank ([ADR 0005](adr/0005-shortlists-per-vocabulary.md))
