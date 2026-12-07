@@ -15,7 +15,7 @@ Last reviewed: 2026-12-06.
 - [x] SPEC, PLAN, STATUS and TECH_STACK written
 - [x] Checks run on every commit and in CI
 
-## Phase 1: Subject vocabularies complete (December 2026)
+## Phase 1: Subject vocabularies complete (done, December 2026)
 
 This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 
@@ -26,7 +26,7 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 - [x] Own-label retrieval finds 300 of 300 sampled headings first in each vocabulary
 - [x] Search time is under 0.5 seconds for 95% of a sample of searches
 - [x] Shortlist recall is measured on the Cataloging Assistant's 200 LC test records and recorded as the baseline
-- [ ] Version 0.1.0 tagged, so the Cataloging Assistant can depend on it
+- [x] Version 0.1.0 tagged, so the Cataloging Assistant can depend on it ([brief](briefs/2026-12-06-subject-vocabularies-0-1-0.md))
 
 **Work items:**
 1. **LCSH and LCGFT**
@@ -40,7 +40,7 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
    - [x] Own-label retrieval and search-time checks as a repeatable script
    - [x] Shortlist recall against the Cataloging Assistant's test records
 4. **Release**
-   - [ ] Package interface documented (what a tool calls, what comes back), and version 0.1.0 tagged
+   - [x] Package interface documented (what a tool calls, what comes back), and version 0.1.0 tagged
 
 ## Phase 2: Better context (January 2027)
 

@@ -41,8 +41,6 @@ The MetaBlue Cataloging Assistant, and any other Python tool, uses the package d
 uv add "metablue-vocabulary @ git+https://github.com/metablue-org/vocabulary@v0.1.0"
 ```
 
-The repository is private for now, so installing needs access to it.
-
 ### What a tool calls
 
 ```python
