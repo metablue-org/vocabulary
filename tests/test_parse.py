@@ -1,8 +1,9 @@
+import sqlite3
 from pathlib import Path
 
 import pytest
 
-from metablue_vocab import fast
+from metablue_vocab import build, fast
 from metablue_vocab.lcc import Outline, parse_outline
 from metablue_vocab.marc import DataField, iter_records
 from metablue_vocab.model import Heading
@@ -143,3 +144,24 @@ def test_outline_handles_class_spans_and_unknown_numbers(outline: Outline) -> No
 def test_outline_rejects_a_repeated_range() -> None:
     with pytest.raises(ValueError, match="twice"):
         parse_outline(["QD1-999\tChemistry", "QD1-999\tChemistry again"])
+
+
+def test_the_outline_kept_in_the_project_is_complete() -> None:
+    lines = build.SHIPPED_OUTLINE.read_text(encoding="utf-8").splitlines()
+    ranges = parse_outline(lines)
+
+    assert len(ranges) == 6571
+    music = Outline(ranges).locate("ML3533.8", "ML3534.6")
+    assert music is not None and music.caption == "Popular music"
+
+
+def test_the_build_uses_the_projects_outline_unless_told_otherwise(tmp_path: Path) -> None:
+    fixtures = Path(__file__).parent / "fixtures"
+    arguments = ["--fast-dir", str(fixtures), "--lc-dir", str(fixtures), "--out", str(tmp_path)]
+
+    assert build.main([*arguments, "--snapshot", "2026-01-01", "--allow-partial"]) == 0
+
+    db = sqlite3.connect(tmp_path / "2026-01-01" / "vocab.sqlite")
+    (count,) = db.execute("SELECT count(*) FROM lcc_ranges").fetchone()
+    db.close()
+    assert count == 6571

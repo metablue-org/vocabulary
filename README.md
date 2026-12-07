@@ -31,7 +31,7 @@ This project takes a different approach. The agent doesn't write headings from m
 
 - **LCSH and LCGFT** come from the Library of Congress's free downloads at [id.loc.gov](https://id.loc.gov/download/). They're in the public domain in the United States.
 - **FAST** here means only the FAST subject headings that OCLC publishes as open data under the [ODC Attribution License](https://opendatacommons.org/licenses/by/1-0/). This project doesn't use, contain or share WorldCat bibliographic records or any other OCLC data.
-- **The LC Classification outline** has about 6,600 class ranges, converted from LC's published outline. It's in the public domain in the United States.
+- **The LC Classification outline** has about 6,600 class ranges, converted from the outline LC publishes as PDFs. It's in the public domain in the United States, and a copy is included in this project.
 - **Not included:** other schemes, such as Dewey, BISAC, MeSH and LC's Children's Subject Headings, and the LC Name Authority File.
 
 The project doesn't share a ready-made database. Each person builds their own copy from files they download from the Library of Congress and from OCLC's FAST download page.
@@ -44,8 +44,9 @@ For now, setting it up takes some comfort with typing commands, or a colleague w
 2. **Install uv,** a free program that sets up everything else this project needs. The [uv website](https://docs.astral.sh/uv/) has a one-line installer for Windows, Mac and Linux.
 3. **Download the vocabulary files,** about 340 MB in all:
    - the LCSH and LCGFT files from [id.loc.gov/download](https://id.loc.gov/download/);
-   - the FAST files from OCLC's FAST download page;
-   - the LC Classification outline file. We'll add it to this project's files soon; until then, ask us for it.
+   - the FAST files from OCLC's FAST download page.
+
+   You don't need to download the LC Classification outline: it's already in this project's files, in the `lcc` folder.
 4. **Build your copy.** One command, typed in the project's folder, reads those files and builds a single 1.8 GB database file. It takes about 15 minutes on a laptop.
 5. **Search it.** Type a command with a phrase, and the matching headings appear in the window.
 6. **Connect it to an AI agent.** Programmers can call it from their own tools. "For developers" below lists exactly what it offers.
@@ -59,11 +60,11 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+. Nothing else: search
 The build reads files you download yourself:
 - the FAST MARCXML zip files;
 - LC's LCSH and LCGFT files (MADS/RDF as JSON-LD, from [id.loc.gov/download](https://id.loc.gov/download/)), kept in a folder named for the download date;
-- the LC Classification outline as a text file with one range per line.
+- the LC Classification outline, already in this project as `lcc/lcc-outline.txt` (one range per line). The build uses it unless `--lcc-outline` names another file.
 
 ```
 uv sync
-uv run python -m metablue_vocab.build --fast-dir <folder with FAST zips> --lc-dir <folder with LC files> --lcc-outline <outline.txt>
+uv run python -m metablue_vocab.build --fast-dir <folder with FAST zips> --lc-dir <folder with LC files>
 uv run python -m metablue_vocab.search data/vocab/<date>/vocab.sqlite "urban planning"
 uv run python -m metablue_vocab.search data/vocab/<date>/vocab.sqlite "urban planning" --vocabulary lcsh --vocabulary lcgft
 uv run python -m metablue_vocab.measure data/vocab/<date>/vocab.sqlite
