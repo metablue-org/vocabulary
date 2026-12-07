@@ -1,6 +1,6 @@
 [project]
 name = "metablue-vocabulary"
-version = "0.0.1"
+version = "0.1.0"
 description = "A local, searchable copy of library subject vocabularies (FAST, LCSH, LCGFT) and the LC Classification outline."
 readme = "README.md"
 license = "Apache-2.0"
@@ -8,8 +8,9 @@ license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 authors = [{ name = "Matt Barnes" }]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3",
+    "Typing :: Typed",
     "Topic :: Database",
     "Topic :: Text Processing :: Indexing",
 ]

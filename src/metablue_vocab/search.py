@@ -37,6 +37,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Self
 
 from metablue_vocab.schema import SCHEMA_VERSION
 from metablue_vocab.text import (
@@ -255,6 +256,12 @@ class VocabDatabase:
 
     def close(self) -> None:
         self._db.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
 
     def _snapshot(self, key: str) -> str:
         row = self._db.execute("SELECT value FROM snapshot WHERE key = ?", (key,)).fetchone()

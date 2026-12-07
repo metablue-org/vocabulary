@@ -26,6 +26,7 @@ Last updated: 2026-12-06. Current phase: **Phase 1, Subject vocabularies complet
   | All of these together | **60%** | 63% | 69% |
 
   The first measurement (baseline) was 52% in the top 5 with every phrase. Putting a phrase's main heading near the top (ADR 0007) raised it to 60%, mostly for topics. Of the 205 headings not in the top 20 at baseline, 185 were never named by any phrase: the title page and summary didn't say what LC saw in the book, or the model chose other words ("Neurosciences" for LC's "Neurophysiology"). In a hand sort of 40 of those misses, half were the right idea in other words, which meaning-based search or letting the model see search results might catch (VOC #12). So better phrases still matter more than search. The model phrases cost $0.03 for all 200 books.
+- **Other tools can depend on version 0.1.0.** The README documents the interface: open a snapshot, search it, read a heading's details, find a heading by its exact wording, and show the license notices. The package ships its type information.
 - **One command checks a snapshot** against the spec's targets (`python -m metablue_vocab.measure`): it searches 300 headings per vocabulary by their own labels, times those searches and 40 fixed topic phrases (on the first search after opening, and again), and saves the results with the snapshot date.
 
 ## Not built yet
