@@ -157,3 +157,82 @@ def test_with_wording_finds_headings_by_exact_wording_only(vocab: VocabDatabase)
     ]
     assert vocab.with_wording("English influences", "lcsh") == []  # a subdivision record
     assert vocab.with_wording("Child concentration camp inmates", "fast") == []
+
+
+LCSH = "http://id.loc.gov/authorities/subjects/"
+LAND_USE = LCSH + "sh85074345"
+PLANNING = LCSH + "sh85102696"
+CITY_PLANNING = LCSH + "sh85026282"
+POPULAR_MUSIC = LCSH + "sh85088865"
+ROCK_MUSIC = LCSH + "sh85114675"
+GRAVITY_MAPS = "http://id.loc.gov/authorities/genreForms/gf2010025067"
+
+
+def links(found: list[recall.Neighbour]) -> set[tuple[str, str]]:
+    return {(n.link, n.wording) for n in found}
+
+
+def test_neighbours_are_the_links_each_vocabulary_records(vocab: VocabDatabase) -> None:
+    assert links(recall.neighbours(vocab, CITY_PLANNING, "lcsh")) == {
+        ("broader", "Land use--Planning"),
+        ("broader", "Planning"),
+    }
+    # Narrower headings are the ones whose own entries list this one as broader
+    assert links(recall.neighbours(vocab, PLANNING, "lcsh")) == {("narrower", "City planning")}
+    assert links(recall.neighbours(vocab, MAPS, "lcgft")) == {("narrower", "Gravity anomaly maps")}
+    # A pre-combined heading also leads to its main heading, in its own vocabulary only
+    assert links(recall.neighbours(vocab, LAND_USE_PLANNING, "lcsh")) == {
+        ("narrower", "City planning"),
+        ("main", "Land use"),
+    }
+    assert recall.neighbours(vocab, LCSH + "sh0000000", "lcsh") == []
+
+
+def near_miss_book(lc: dict[str, Any], phrase: str) -> dict[str, Any]:
+    return {"id": "n1", "subjects": [lc], "phrases": {"title": [phrase]}}
+
+
+def test_a_narrower_heading_found_counts_as_a_near_miss_not_a_find(vocab: VocabDatabase) -> None:
+    book = near_miss_book(subject("topic", ("a", "Popular music")), "rock")
+
+    result = recall.measure(vocab, [book])
+
+    tally = result.by_source["all"]["every kind"]
+    assert (tally.found[5], tally.near[5], tally.main_only[5]) == (0, 1, 0)
+    assert (tally.share(5), tally.share_with_near(5)) == (0.0, 1.0)
+    assert [(n.wording, n.link, n.found_wording, n.rank) for n in result.near_misses] == [
+        ("Popular music", "narrower", "Rock music", 1)
+    ]
+    text = recall.report(result)
+    assert "strict 0% / 0% / 0%   with near misses 100% / 100% / 100%" in text
+    assert "n1 topic: Popular music; found narrower Rock music (at 1)" in text
+    assert "a guide, not a verdict" in text
+
+
+def test_a_main_heading_found_is_in_neither_score(
+    vocab: VocabDatabase, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    book = near_miss_book(subject("topic", ("a", "Land use"), ("x", "Planning")), "land")
+    monkeypatch.setattr(recall, "best_ranks", lambda *_: {LAND_USE: 3, CITY_PLANNING: 30})
+
+    result = recall.measure(vocab, [book])
+
+    tally = result.by_source["all"]["every kind"]
+    assert (tally.found[5], tally.near[5], tally.main_only[5]) == (0, 0, 1)
+    assert tally.share_with_near(20) == 0.0  # City planning at 30 is out of reach
+    assert [(n.link, n.found_wording) for n in result.near_misses] == [("main", "Land use")]
+    assert "a further 1 / 1 / 1 of LC's pre-combined headings" in recall.report(result)
+
+
+def test_lcs_own_heading_found_counts_once_however_close_its_neighbours(
+    vocab: VocabDatabase, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    book = near_miss_book(subject("topic", ("a", "Planning")), "planning")
+    monkeypatch.setattr(recall, "best_ranks", lambda *_: {PLANNING: 8, CITY_PLANNING: 1})
+
+    result = recall.measure(vocab, [book])
+
+    tally = result.by_source["all"]["every kind"]
+    assert (tally.found[5], tally.near[5]) == (0, 1)  # only the neighbour in the top 5
+    assert (tally.found[10], tally.near[10]) == (1, 0)  # LC's own in the top 10
+    assert tally.share_with_near(10) == 1.0

@@ -47,7 +47,7 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 **A tool can:** read a short, labeled description of each LCSH and LCGFT heading, and find more of the right headings by meaning or by searching again, if these help.
 
 **Done when:**
-- [ ] The recall check also gives partial credit when search finds a heading one step broader or narrower than LC's, using LCSH's own links, and every Phase 2 measurement reports it next to the strict score (VOC #30)
+- [x] The recall check also gives partial credit when search finds a heading one step broader or narrower than LC's, using LCSH's own links, and every Phase 2 measurement reports it next to the strict score (VOC #30)
 - [ ] A decision record chooses how description generation calls models
 - [ ] A sample of a few hundred descriptions is tested against plain search, and the result recorded
 - [ ] If they help: the owner approves the full run (estimated $10-25) and descriptions are added to search; if not, they stay as reading context only
