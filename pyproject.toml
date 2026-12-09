@@ -26,6 +26,11 @@ dev = [
     "pytest-cov",
     "ruff",
 ]
+meaning = [
+    "model2vec>=0.12.1",
+    "numpy>=2.5.5",
+    "sentence-transformers>=6.3.0",
+]
 
 [build-system]
 requires = ["hatchling"]

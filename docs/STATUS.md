@@ -30,6 +30,24 @@ Last updated: 2026-12-06. Current phase: **Phase 2, Better context** ([PLAN.md](
   **Near misses** (VOC #30). The recall check also reports a second score, which counts a heading as found when search found one directly broader or narrower than it, by the links in its LCSH, LCGFT or FAST entry. Nothing is judged by a model. With every phrase, it's **68%** in the top 5, 72% in the top 10 and 77% in the top 20, against 60%, 63% and 69% strict. That's 52 more headings in the top 5: for 30 of them search found a broader heading, for 22 a narrower one. For another 33 of LC's pre-combined headings, only the main heading turned up ("Physics" for "Physics--Research"); those count in neither score. Genre terms gain most (67% to 82%), because broad LCGFT terms such as "Informational works" have many narrower ones.
 
   This score is a guide, not a verdict. Some near misses are close ("Energy industries" for LC's "Gas industry"), others plainly aren't what LC meant ("Cell phone novels" for "Novels", three times), and catalogers haven't yet said which they would accept. The strict score stays the main number.
+- **Meaning-based search helps, in a test** (VOC #12, not yet in the package). A small AI model, run on the laptop at no cost, turns each heading and each phrase into numbers that capture its meaning, so search can find headings worded differently from the phrase. `experiments/meaning_search.py` tried two models over LCSH topics and places, LCGFT genre terms and FAST places (612,000 headings and 507,000 "used for" wordings; no names), on the same 200-book test:
+
+  | Search | Top 5 strict | Top 10 | Top 20 | Top 5 with near misses |
+  |---|---|---|---|---|
+  | Word search (today) | 60% | 63% | 69% | 68% |
+  | Meaning alone, light model (potion-base-8M) | 62% | 67% | 73% | 69% |
+  | Word and meaning combined, light model | 67% | 71% | 75% | 74% |
+  | Meaning alone, bge-small | 65% | 72% | 77% | 72% |
+  | **Word and meaning combined, bge-small** | **68%** | 72% | 78% | 74% |
+
+  Combined with bge-small, 53 of LC's headings came into the top 5 and 5 dropped out. The gains include "Ethnology--Fieldwork", "Children's theater" and "Merchandising" (from 12th to 1st). The two models found mostly the same headings (39 in common). It doesn't reach every "other words" miss: "Women mystics" still isn't found from the phrase "Women saints", which is itself a heading.
+
+  The costs, measured on this laptop with nothing else running:
+  - **Speed:** combined search finished 95.7% of 300 phrases under 0.5 seconds (bge-small; median 0.21 seconds) against 98.7% for word search, just inside the 95% target.
+  - **Software:** bge-small needs PyTorch and sentence-transformers, about 500 MB; the light model needs about 30 MB of software and model.
+  - **Building:** turning the headings into numbers took 2 seconds with the light model and about an hour with bge-small. The results take 1.1 GB and 1.7 GB on disk.
+
+  How to offer it without making every user install that software needs a decision record before it goes into the package.
 - **Other tools can depend on version 0.1.0.** The README documents the interface: open a snapshot, search it, read a heading's details, find a heading by its exact wording, and show the license notices. The package ships its type information.
 - **One command checks a snapshot** against the spec's targets (`python -m metablue_vocab.measure`): it searches 300 headings per vocabulary by their own labels, times those searches and 40 fixed topic phrases (on the first search after opening, and again), and saves the results with the snapshot date.
 
