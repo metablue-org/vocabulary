@@ -6,6 +6,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ### Added
 - The LC Classification outline (6,571 class ranges, converted from LC's published PDFs) is included in the `lcc` folder, and the build uses it unless told otherwise, so nobody has to convert it themselves.
+- The recall check gives partial credit. Next to the strict score (LC's own heading in the top 5, 10 or 20), it reports a second score that also counts a heading one step broader or narrower than LC's, by the links LCSH, LCGFT or FAST records, with examples. When only the main heading of LC's pre-combined heading turns up, that's counted on its own line, in neither score. No model judges anything, and the report says near misses are a guide until catalogers have weighed in (VOC #30).
 
 ## [0.1.0] - 2026-12-06
 
