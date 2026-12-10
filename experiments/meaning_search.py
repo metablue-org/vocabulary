@@ -9,8 +9,11 @@ never uses (ADR 0002, "How search works", step 3):
     uv run --group meaning python experiments/meaning_search.py speed DATABASE INPUT \
         --model bge-small --arm combined
 
-"compare" takes the same arguments as "speed", plus --out CSV, and lists the headings an arm
-brings into the top 5 or drops out of it.
+"compare" takes the same arguments, plus --out CSV, and lists the headings an arm brings into
+the top 5 or drops out of it. "recall" and "speed" also take --storage (float16 or int8: the
+vectors as they'd be if saved in a smaller form) and --labels-only (no "used for" wordings).
+"timing DATABASE --model M" times building vectors on a sample and checks they match saved
+ones; bge-small-onnx is bge-small run by ONNX Runtime instead of PyTorch (ADR 0008).
 
 **What is searched by meaning.** Current headings in the shortlists the recall check scores:
 LCSH topics and places, LCGFT genre terms and FAST places. Each heading's own wording and
@@ -44,8 +47,12 @@ from metablue_vocab.search import Candidate, VocabDatabase, shortlist_order
 
 MODELS = {
     "bge-small": "BAAI/bge-small-en-v1.5",
+    "bge-small-onnx": "BAAI/bge-small-en-v1.5",  # the same model, run by ONNX Runtime
     "potion-8m": "minishlab/potion-base-8M",
 }
+# Models that read another model's saved vectors (checked by "timing" to match)
+SHARES_VECTORS = {"bge-small-onnx": "bge-small"}
+STORAGE = ("float32", "float16", "int8")
 SCOPE = (
     ("lcsh", "topical"),
     ("lcsh", "geographic"),
@@ -76,6 +83,9 @@ def load_encoder(model: str) -> Encoder:
 
         return encode_static
 
+    if model == "bge-small-onnx":
+        return _onnx_encoder(name)
+
     from sentence_transformers import SentenceTransformer
 
     transformer = SentenceTransformer(name, device="cpu")
@@ -92,6 +102,43 @@ def load_encoder(model: str) -> Encoder:
     return encode_transformer
 
 
+def _onnx_encoder(name: str) -> Encoder:
+    """bge-small run by ONNX Runtime, with the model's own ONNX file and tokenizer. bge
+    takes the first token's output as the meaning of the whole text."""
+    import onnxruntime as ort
+    from huggingface_hub import hf_hub_download
+    from tokenizers import Tokenizer
+
+    model_file = Path(hf_hub_download(name, "onnx/model.onnx"))
+    tokenizer = Tokenizer.from_file(str(model_file.parent.parent / "tokenizer.json"))
+    tokenizer.enable_truncation(512)
+    tokenizer.enable_padding()
+    session = ort.InferenceSession(str(model_file), providers=["CPUExecutionProvider"])
+    inputs = {i.name for i in session.get_inputs()}
+
+    def encode_onnx(texts: list[str]) -> np.ndarray:
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))  # less padding
+        vectors = np.zeros((len(texts), 0), dtype=np.float32)
+        parts: list[np.ndarray] = []
+        for offset in range(0, len(order), _BATCH):
+            batch = tokenizer.encode_batch([texts[i] for i in order[offset : offset + _BATCH]])
+            ids = np.array([e.ids for e in batch], dtype=np.int64)
+            feeds = {
+                "input_ids": ids,
+                "attention_mask": np.array([e.attention_mask for e in batch], dtype=np.int64),
+            }
+            if "token_type_ids" in inputs:
+                feeds["token_type_ids"] = np.zeros_like(ids)
+            first = np.asarray(session.run(None, feeds)[0])[:, 0]
+            parts.append(first / np.linalg.norm(first, axis=1, keepdims=True))
+        if parts:
+            vectors = np.empty((len(texts), parts[0].shape[1]), dtype=np.float32)
+            vectors[order] = np.concatenate(parts)
+        return vectors
+
+    return encode_onnx
+
+
 def as_text(wording: str) -> str:
     return wording.replace("--", " -- ")
 
@@ -100,8 +147,10 @@ def vector_dir(database: Path, model: str) -> Path:
     return database.parent / "meaning" / model
 
 
-def build_vectors(database: Path, model: str) -> None:
-    encode = load_encoder(model)
+def wordings(database: Path) -> tuple[list[str], list[int], list[dict[str, Any]]]:
+    """The texts to turn into vectors, the heading each belongs to, and where each scored
+    shortlist's rows start and end. Each shortlist's headings come first, then its
+    "used for" wordings."""
     db = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True)
     texts: list[str] = []
     ids: list[int] = []
@@ -133,7 +182,12 @@ def build_vectors(database: Path, model: str) -> None:
             }
         )
     db.close()
+    return texts, ids, groups
 
+
+def build_vectors(database: Path, model: str) -> None:
+    encode = load_encoder(model)
+    texts, ids, groups = wordings(database)
     started = time.perf_counter()
     chunks = []
     step = 50_000
@@ -161,16 +215,72 @@ def build_vectors(database: Path, model: str) -> None:
     print(f"Saved {len(texts):,} vectors in {seconds:.0f} s to {out}")
 
 
+def run_timing(database: Path, model: str, sample: int) -> None:
+    """Time turning a random sample of the wordings into vectors, and estimate the whole
+    build. Where the model's vectors are already saved (or another engine's for the same
+    model), check that the new ones match them."""
+    texts, _, _ = wordings(database)
+    rows = np.random.default_rng(0).choice(len(texts), size=min(sample, len(texts)), replace=False)
+    picked = [texts[int(i)] for i in rows]
+    encode = load_encoder(model)
+    encode(picked[:64])  # the first call loads things; don't time it
+    started = time.perf_counter()
+    vectors = encode(picked)
+    seconds = time.perf_counter() - started
+    rate = len(picked) / seconds
+    print(
+        f"{MODELS[model]} ({model}): {len(picked):,} wordings in {seconds:.1f} s, "
+        f"{rate:,.0f} a second; all {len(texts):,} would take about "
+        f"{len(texts) / rate / 60:.0f} minutes"
+    )
+    saved = vector_dir(database, SHARES_VECTORS.get(model, model)) / "vectors.npy"
+    if saved.is_file():
+        stored = np.load(saved, mmap_mode="r")[np.sort(rows)]
+        fresh = vectors[np.argsort(rows)]
+        agreement = np.sum(stored * fresh, axis=1)
+        print(
+            f"  against the saved vectors: lowest similarity {agreement.min():.6f}, "
+            f"median {np.median(agreement):.6f} (1 means identical)"
+        )
+
+
+def compact(vectors: np.ndarray, storage: str) -> np.ndarray:
+    """The vectors as they'd be after saving them in a smaller form and reading them back."""
+    if storage == "float16":
+        return vectors.astype(np.float16).astype(np.float32)
+    if storage == "int8":
+        # Each number is between -1 and 1, since the vectors have length 1
+        return np.round(vectors * 127).astype(np.int8).astype(np.float32) / 127
+    return vectors
+
+
+def labels_only(info: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each shortlist's rows for its headings' own wordings, without "used for" ones."""
+    return [{**group, "end": group["start"] + group["headings"]} for group in info["groups"]]
+
+
 class MeaningVocab(VocabDatabase):
     """The package's database, with search replaced by one experiment arm."""
 
-    def __init__(self, path: Path, model: str, arm: str) -> None:
+    def __init__(
+        self,
+        path: Path,
+        model: str,
+        arm: str,
+        storage: str = "float32",
+        own_wordings_only: bool = False,
+    ) -> None:
         super().__init__(path)
         self.arm = arm
-        folder = vector_dir(path, model)
+        folder = vector_dir(path, SHARES_VECTORS.get(model, model))
         self.info = json.loads((folder / "info.json").read_text(encoding="utf-8"))
-        self.vectors = np.load(folder / "vectors.npy")
+        if own_wordings_only:
+            self.info["groups"] = labels_only(self.info)
+        self.vectors = compact(np.load(folder / "vectors.npy"), storage)
         self.heading_ids = np.load(folder / "heading_ids.npy")
+        used = sum(g["end"] - g["start"] for g in self.info["groups"])
+        width = {"float32": 4, "float16": 2, "int8": 1}[storage]
+        self.stored_bytes = used * self.vectors.shape[1] * width
         self.encode = load_encoder(model)
         self.rows: dict[int, sqlite3.Row] = {}
         for group in self.info["groups"]:
@@ -325,18 +435,24 @@ def run_compare(database: Path, source: Path, model: str, arm: str, out: Path) -
         )
 
 
-def run_recall(database: Path, source: Path, model: str, arm: str) -> None:
+def variant_name(model: str, arm: str, storage: str, own_only: bool) -> str:
+    return "-".join([model, arm, storage, *(["labels-only"] if own_only else [])])
+
+
+def run_recall(
+    database: Path, source: Path, model: str, arm: str, storage: str, own_only: bool
+) -> None:
     measured = datetime.now().astimezone()
-    vocab = MeaningVocab(database, model, arm)
+    vocab = MeaningVocab(database, model, arm, storage, own_only)
+    stored_bytes = vocab.stored_bytes
     try:
         result = recall.measure(vocab, recall.read_books(source))
     finally:
         vocab.close()
-    print(f"Arm: {arm}, model: {MODELS[model]}")
+    name = variant_name(model, arm, storage, own_only)
+    print(f"{name}: model {MODELS[model]}, vectors {stored_bytes / 1e9:.2f} GB as stored")
     print(recall.report(result))
-    out = (
-        database.parent / "measurements" / f"meaning-{model}-{arm}-{measured:%Y-%m-%d-%H%M%S}.json"
-    )
+    out = database.parent / "measurements" / f"meaning-{name}-{measured:%Y-%m-%d-%H%M%S}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     saved = {
         "measured": measured.isoformat(timespec="seconds"),
@@ -344,6 +460,9 @@ def run_recall(database: Path, source: Path, model: str, arm: str) -> None:
         "input": source.name,
         "model": MODELS[model],
         "arm": arm,
+        "storage": storage,
+        "labels_only": own_only,
+        "stored_bytes": stored_bytes,
         "depths": list(recall.DEPTHS),
         **asdict(result),
     }
@@ -351,14 +470,22 @@ def run_recall(database: Path, source: Path, model: str, arm: str) -> None:
     print(f"\nSaved {out}")
 
 
-def run_speed(database: Path, source: Path, model: str, arm: str, sample: int) -> None:
+def run_speed(
+    database: Path,
+    source: Path,
+    model: str,
+    arm: str,
+    storage: str,
+    own_only: bool,
+    sample: int,
+) -> None:
     """Time searches of the recall input's phrases, as the recall check runs them."""
     phrases: list[str] = []
     for book in recall.read_books(source):
         for group in book["phrases"].values():
             phrases += [p for p in group if p not in phrases]
     phrases = phrases[:sample]
-    vocab = MeaningVocab(database, model, arm)
+    vocab = MeaningVocab(database, model, arm, storage, own_only)
     try:
         times = []
         for phrase in phrases:
@@ -369,8 +496,9 @@ def run_speed(database: Path, source: Path, model: str, arm: str, sample: int) -
         vocab.close()
     under = sum(t < 0.5 for t in times)
     print(
-        f"Arm {arm}, {MODELS[model]}: {len(times)} phrases, {under / len(times):.1%} under "
-        f"0.5 s, median {statistics.median(times):.3f} s, slowest {max(times):.3f} s"
+        f"{variant_name(model, arm, storage, own_only)}: {len(times)} phrases, "
+        f"{under / len(times):.1%} under 0.5 s, median {statistics.median(times):.3f} s, "
+        f"slowest {max(times):.3f} s"
     )
 
 
@@ -380,12 +508,19 @@ def main(argv: list[str] | None = None) -> int:
     vectors = commands.add_parser("vectors", help="build the vectors for one model")
     vectors.add_argument("database", type=Path)
     vectors.add_argument("--model", choices=MODELS, required=True)
+    timing = commands.add_parser("timing", help="time building vectors on a sample")
+    timing.add_argument("database", type=Path)
+    timing.add_argument("--model", choices=MODELS, required=True)
+    timing.add_argument("--sample", type=int, default=20_000)
     for name in ("recall", "speed", "compare"):
         command = commands.add_parser(name)
         command.add_argument("database", type=Path)
         command.add_argument("input", type=Path)
         command.add_argument("--model", choices=MODELS, required=True)
         command.add_argument("--arm", choices=("word", "meaning", "combined"), required=True)
+        if name != "compare":
+            command.add_argument("--storage", choices=STORAGE, default="float32")
+            command.add_argument("--labels-only", action="store_true")
         if name == "speed":
             command.add_argument("--sample", type=int, default=300)
         if name == "compare":
@@ -395,12 +530,22 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     if args.command == "vectors":
         build_vectors(args.database, args.model)
+    elif args.command == "timing":
+        run_timing(args.database, args.model, args.sample)
     elif args.command == "recall":
-        run_recall(args.database, args.input, args.model, args.arm)
+        run_recall(args.database, args.input, args.model, args.arm, args.storage, args.labels_only)
     elif args.command == "compare":
         run_compare(args.database, args.input, args.model, args.arm, args.out)
     else:
-        run_speed(args.database, args.input, args.model, args.arm, args.sample)
+        run_speed(
+            args.database,
+            args.input,
+            args.model,
+            args.arm,
+            args.storage,
+            args.labels_only,
+            args.sample,
+        )
     return 0
 
 
