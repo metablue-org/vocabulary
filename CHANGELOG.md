@@ -6,6 +6,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ### Added
 - `experiments/meaning_search.py` tests meaning-based search against word search on the recall check. It needs the separate `meaning` dependency group (numpy, sentence-transformers, model2vec); the package itself still has no dependencies (VOC #12).
+- The meaning-search experiment can also run bge-small with ONNX Runtime, test compact storage and headings' own wordings only, and time building the numbers (VOC #34). ADR 0008 decides to offer meaning search as an optional add-on with the light model.
 - The LC Classification outline (6,571 class ranges, converted from LC's published PDFs) is included in the `lcc` folder, and the build uses it unless told otherwise, so nobody has to convert it themselves.
 - The recall check gives partial credit. Next to the strict score (LC's own heading in the top 5, 10 or 20), it reports a second score that also counts a heading one step broader or narrower than LC's, by the links LCSH, LCGFT or FAST records, with examples. When only the main heading of LC's pre-combined heading turns up, that's counted on its own line, in neither score. No model judges anything, and the report says near misses are a guide until catalogers have weighed in (VOC #30).
 
