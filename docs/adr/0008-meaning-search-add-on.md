@@ -1,7 +1,7 @@
 # 8. Meaning-based search is an optional add-on, using a light model
 
 Date: 2026-12-09
-Status: Proposed
+Status: Accepted
 
 ## Context
 

@@ -47,7 +47,7 @@ Last updated: 2026-12-06. Current phase: **Phase 2, Better context** ([PLAN.md](
   - **Software:** bge-small needs PyTorch and sentence-transformers, about 500 MB; the light model needs about 30 MB of software and model.
   - **Building:** turning the headings into numbers took 2 seconds with the light model and about an hour with bge-small. The results take 1.1 GB and 1.7 GB on disk.
 
-  How to offer it is proposed in [ADR 0008](adr/0008-meaning-search-add-on.md) (VOC #34): an optional add-on using the light model. Its prepared numbers are stored compactly (0.29 GB, with no loss in the top 5), and preparing them takes 2 seconds against about 53 minutes for bge-small. Running bge-small with ONNX Runtime instead of PyTorch gave identical numbers from a much smaller install, but was no faster.
+  How to offer it is decided in [ADR 0008](adr/0008-meaning-search-add-on.md) (VOC #34): an optional add-on using the light model. Its prepared numbers are stored compactly (0.29 GB, with no loss in the top 5), and preparing them takes 2 seconds against about 53 minutes for bge-small. Running bge-small with ONNX Runtime instead of PyTorch gave identical numbers from a much smaller install, but was no faster.
 - **Other tools can depend on version 0.1.0.** The README documents the interface: open a snapshot, search it, read a heading's details, find a heading by its exact wording, and show the license notices. The package ships its type information.
 - **One command checks a snapshot** against the spec's targets (`python -m metablue_vocab.measure`): it searches 300 headings per vocabulary by their own labels, times those searches and 40 fixed topic phrases (on the first search after opening, and again), and saves the results with the snapshot date.
 
