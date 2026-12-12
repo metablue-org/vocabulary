@@ -30,7 +30,7 @@ Last updated: 2026-12-06. Current phase: **Phase 2, Better context** ([PLAN.md](
   **Near misses** (VOC #30). The recall check also reports a second score, which counts a heading as found when search found one directly broader or narrower than it, by the links in its LCSH, LCGFT or FAST entry. Nothing is judged by a model. With every phrase, it's **68%** in the top 5, 72% in the top 10 and 77% in the top 20, against 60%, 63% and 69% strict. That's 52 more headings in the top 5: for 30 of them search found a broader heading, for 22 a narrower one. For another 33 of LC's pre-combined headings, only the main heading turned up ("Physics" for "Physics--Research"); those count in neither score. Genre terms gain most (67% to 82%), because broad LCGFT terms such as "Informational works" have many narrower ones.
 
   This score is a guide, not a verdict. Some near misses are close ("Energy industries" for LC's "Gas industry"), others plainly aren't what LC meant ("Cell phone novels" for "Novels", three times), and catalogers haven't yet said which they would accept. The strict score stays the main number.
-- **Meaning-based search helps, in a test** (VOC #12, not yet in the package). A small AI model, run on the laptop at no cost, turns each heading and each phrase into numbers that capture its meaning, so search can find headings worded differently from the phrase. `experiments/meaning_search.py` tried two models over LCSH topics and places, LCGFT genre terms and FAST places (612,000 headings and 507,000 "used for" wordings; no names), on the same 200-book test:
+- **Meaning-based search helps, in a test** (VOC #12; now offered as an add-on, below). A small AI model, run on the laptop at no cost, turns each heading and each phrase into numbers that capture its meaning, so search can find headings worded differently from the phrase. `experiments/meaning_search.py` tried two models over LCSH topics and places, LCGFT genre terms and FAST places (612,000 headings and 507,000 "used for" wordings; no names), on the same 200-book test:
 
   | Search | Top 5 strict | Top 10 | Top 20 | Top 5 with near misses |
   |---|---|---|---|---|
@@ -48,6 +48,16 @@ Last updated: 2026-12-06. Current phase: **Phase 2, Better context** ([PLAN.md](
   - **Building:** turning the headings into numbers took 2 seconds with the light model and about an hour with bge-small. The results take 1.1 GB and 1.7 GB on disk.
 
   How to offer it is decided in [ADR 0008](adr/0008-meaning-search-add-on.md) (VOC #34): an optional add-on using the light model. Its prepared numbers are stored compactly (0.29 GB, with no loss in the top 5), and preparing them takes 2 seconds against about 53 minutes for bge-small. Running bge-small with ONNX Runtime instead of PyTorch gave identical numbers from a much smaller install, but was no faster.
+- **Meaning-based search is an optional add-on** ([ADR 0008](adr/0008-meaning-search-add-on.md), VOC #36).
+  - **Installing it:** `metablue-vocabulary[meaning]` adds numpy and tokenizers. The package itself still needs nothing beyond Python.
+  - **Preparing a snapshot:** `python -m metablue_vocab.meaning` downloads potion-base-8M once (30 MB, pinned to one version and checked against known checksums). It prepared all 1,119,287 wordings of the 2026-12-03 snapshot in 34 seconds, and saves them compactly in 0.29 GB next to the database.
+  - **Using it:** a tool turns it on with `VocabDatabase(path, meaning=True)`, and `search`, `measure` and `recall` take `--meaning`.
+  - **Measured on the 2026-12-03 snapshot:**
+    - Recall with every phrase: 411 of LC's 615 headings in the top 5 (67%), 71% in the top 10 and 75% in the top 20, against 60%, 63% and 69% without it. 74% in the top 5 with near misses. The same as the experiment.
+    - Own-label check: still 900 of 900 found first.
+    - Speed: 99.8% of the 900 own-label searches under 0.5 seconds (median 0.09 s), and 96.7% of 300 recall phrases (median 0.15 s, against 99.0% and 0.10 s without it).
+    - Memory: about 1.15 GB more while open.
+  - **The method:** reproduced with numpy. It gives the same numbers as the model's own library on 20,000 sampled wordings, and the prepared numbers match the experiment's for 99.99% of wordings (the rest differ by one rounding step).
 - **Other tools can depend on version 0.1.0.** The README documents the interface: open a snapshot, search it, read a heading's details, find a heading by its exact wording, and show the license notices. The package ships its type information.
 - **One command checks a snapshot** against the spec's targets (`python -m metablue_vocab.measure`): it searches 300 headings per vocabulary by their own labels, times those searches and 40 fixed topic phrases (on the first search after opening, and again), and saves the results with the snapshot date.
 

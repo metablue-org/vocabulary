@@ -1024,17 +1024,25 @@ name = "metablue-vocabulary"
 version = "0.1.0"
 source = { editable = "." }
 
+[package.optional-dependencies]
+meaning = [
+    { name = "numpy" },
+    { name = "tokenizers" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "detect-secrets" },
     { name = "mypy" },
+    { name = "numpy" },
     { name = "pip-audit" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
+    { name = "tokenizers" },
 ]
-meaning = [
+experiments = [
     { name = "model2vec" },
     { name = "numpy" },
     { name = "onnxruntime" },
@@ -1042,18 +1050,25 @@ meaning = [
 ]
 
 [package.metadata]
+requires-dist = [
+    { name = "numpy", marker = "extra == 'meaning'", specifier = ">=2.0" },
+    { name = "tokenizers", marker = "extra == 'meaning'", specifier = ">=0.20" },
+]
+provides-extras = ["meaning"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "detect-secrets" },
     { name = "mypy" },
+    { name = "numpy", specifier = ">=2.0" },
     { name = "pip-audit" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
+    { name = "tokenizers", specifier = ">=0.20" },
 ]
-meaning = [
+experiments = [
     { name = "model2vec", specifier = ">=0.12.1" },
     { name = "numpy", specifier = ">=2.5.5" },
     { name = "onnxruntime", specifier = ">=1.32.0" },

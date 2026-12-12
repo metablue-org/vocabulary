@@ -416,12 +416,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--out", type=Path, help="where to save the JSON (default: measurements/ by the database)"
     )
+    parser.add_argument(
+        "--meaning", action="store_true", help="search with meaning search added (ADR 0008)"
+    )
     args = parser.parse_args(argv)
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to an older encoding
 
     measured = datetime.now().astimezone()
-    vocab = VocabDatabase(args.database)
+    vocab = VocabDatabase(args.database, meaning=args.meaning)
     try:
         result = measure(vocab, read_books(args.input))
     finally:
@@ -436,6 +439,7 @@ def main(argv: list[str] | None = None) -> int:
         "measured": measured.isoformat(timespec="seconds"),
         "database": args.database.name,
         "input": args.input.name,
+        "meaning": args.meaning,
         "depths": list(DEPTHS),
         **asdict(result),
     }

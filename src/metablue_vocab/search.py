@@ -27,6 +27,13 @@ dashes ("Ghosts -- Minnesota"), is matched exactly with or without spaces around
 dashes. If no heading has the whole wording, its main heading ("Ghosts"), with as many
 of the subdivisions as an established heading has, comes next, marked "main", ahead of
 headings that merely share words (ADR 0007).
+
+Meaning-based search is an optional add-on (ADR 0008). A tool that opens the database
+with meaning=True, after installing metablue-vocabulary[meaning] and preparing the
+snapshot (python -m metablue_vocab.meaning DATABASE), also gets headings worded
+differently from the phrase. In the shortlists it covers, exact and main-heading matches
+stay first; the rest are ordered by combining their places in the word and meaning lists.
+A heading found only by meaning is marked "meaning".
 """
 
 import argparse
@@ -35,9 +42,9 @@ import json
 import sqlite3
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from metablue_vocab.schema import SCHEMA_VERSION
 from metablue_vocab.text import (
@@ -49,6 +56,9 @@ from metablue_vocab.text import (
     word_runs,
 )
 
+if TYPE_CHECKING:
+    from metablue_vocab.meaning import MeaningIndex
+
 # Where headings with no exact match on the phrase or its main heading are sorted.
 _NO_TIER = 1_000_000
 # The usual constant for reciprocal rank fusion (Cormack et al., 2009).
@@ -56,6 +66,8 @@ _RRF_K = 60
 # How deep each ranked list goes before they are combined. Fixed, so asking for
 # fewer results only cuts the end of the list and never reorders it.
 _POOL = 50
+# Word-search matches that stay first in a shortlist meaning search covers (ADR 0008)
+_KEPT_FIRST = {"exact", "main", "replaced"}
 
 # A word in more than this many headings is common (ADR 0006). Below it sit the big
 # country names (Germany has about 18,800), so place shortlists keep them.
@@ -225,7 +237,7 @@ class Candidate:
     vocabulary: str
     category: str
     label: str
-    matched_on: str  # exact, main (ADR 0007), replaced, label or variant
+    matched_on: str  # exact, main (ADR 0007), replaced, label, variant or meaning (ADR 0008)
     matched_text: str
     score: float
     usage_wc: int | None
@@ -233,7 +245,10 @@ class Candidate:
 
 
 class VocabDatabase:
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, meaning: bool = False) -> None:
+        """Open a snapshot. meaning=True adds meaning-based search (ADR 0008), which needs
+        the add-on installed and the snapshot prepared for it, and raises an error saying
+        how to fix it if either is missing."""
         if not path.is_file():
             raise FileNotFoundError(f"no vocabulary database at {path}")
         self._db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
@@ -253,6 +268,20 @@ class VocabDatabase:
         self.snapshot_date = self._snapshot("snapshot_date")
         self._word_counts: dict[str, int] = {}
         self._small_listed = False  # the small shortlists are listed when first needed
+        self._meaning: MeaningIndex | None = None
+        if meaning:
+            try:
+                from metablue_vocab import meaning as add_on
+            except ImportError as error:
+                self._db.close()
+                raise ImportError(
+                    'meaning search needs the add-on: pip install "metablue-vocabulary[meaning]"'
+                ) from error
+            try:
+                self._meaning = add_on.MeaningIndex(path, self.snapshot_date)
+            except (OSError, ValueError):
+                self._db.close()
+                raise
 
     def close(self) -> None:
         self._db.close()
@@ -270,7 +299,10 @@ class VocabDatabase:
     def notices(self) -> list[str]:
         """License notices that must be shown with this data."""
         rows = self._db.execute("SELECT DISTINCT license_notice FROM sources ORDER BY 1")
-        return [row["license_notice"] for row in rows]
+        notices = [row["license_notice"] for row in rows]
+        if self._meaning is not None:
+            notices.append(self._meaning.notice)
+        return notices
 
     def search(
         self,
@@ -285,6 +317,78 @@ class VocabDatabase:
         (such as {"lcsh", "lcgft"}). A result's rank is its place in its own shortlist,
         not a score to compare across vocabularies.
         """
+        found = self._word_search(phrase, per_category, categories, vocabularies)
+        if self._meaning is None or per_category < 1 or not phrase.strip():
+            return found
+        return self._with_meaning(
+            self._meaning, phrase, per_category, found, categories, vocabularies
+        )
+
+    def _with_meaning(
+        self,
+        index: "MeaningIndex",
+        phrase: str,
+        per_category: int,
+        found: list[Candidate],
+        categories: set[str] | None,
+        vocabularies: set[str] | None,
+    ) -> list[Candidate]:
+        """Word search's results, with meaning search mixed into the shortlists it covers
+        (ADR 0008)."""
+        covered = [
+            (vocabulary, category)
+            for vocabulary, category in index.groups
+            if (categories is None or category in categories)
+            and (vocabularies is None or vocabulary in vocabularies)
+        ]
+        closest = index.closest(phrase, per_category, covered)
+        results = [c for c in found if (c.vocabulary, c.category) not in closest]
+        for group, near in closest.items():
+            by_word = [c for c in found if (c.vocabulary, c.category) == group]
+            word_rank = {c.uri: c.rank for c in by_word}
+            scores = {c.uri: 1 / (_RRF_K + c.rank) for c in by_word}
+            new: dict[str, Candidate] = {}
+            for rank, (heading_id, variant_id) in enumerate(near, start=1):
+                row = self._db.execute(
+                    "SELECT uri, vocabulary, category, label, usage_wc FROM headings WHERE id = ?",
+                    (heading_id,),
+                ).fetchone()
+                scores[row["uri"]] = scores.get(row["uri"], 0.0) + 1 / (_RRF_K + rank)
+                if row["uri"] not in word_rank:
+                    text = row["label"]
+                    if variant_id >= 0:
+                        text = self._db.execute(
+                            "SELECT label FROM variants WHERE id = ?", (variant_id,)
+                        ).fetchone()["label"]
+                    new[row["uri"]] = Candidate(
+                        row["uri"],
+                        row["vocabulary"],
+                        row["category"],
+                        row["label"],
+                        "meaning",
+                        text,
+                        0.0,
+                        row["usage_wc"],
+                        0,
+                    )
+            first = [c.uri for c in by_word if c.matched_on in _KEPT_FIRST]
+            rest = sorted(
+                (uri for uri in scores if uri not in first),
+                key=lambda uri: (-scores[uri], word_rank.get(uri, per_category + 1), uri),
+            )
+            candidates = {c.uri: c for c in by_word} | new
+            for rank, uri in enumerate([*first, *rest][:per_category], start=1):
+                results.append(replace(candidates[uri], score=scores[uri], rank=rank))
+        results.sort(key=lambda c: (shortlist_order(c.vocabulary, c.category), c.rank))
+        return results
+
+    def _word_search(
+        self,
+        phrase: str,
+        per_category: int,
+        categories: set[str] | None,
+        vocabularies: set[str] | None,
+    ) -> list[Candidate]:
         query = fts_query(phrase)
         if query is None or per_category < 1:
             return []
@@ -543,11 +647,14 @@ def main(argv: list[str] | None = None) -> int:
         choices=VOCABULARY_ORDER,
         help="search only this vocabulary (repeat for more than one)",
     )
+    parser.add_argument(
+        "--meaning", action="store_true", help="add meaning-based search (ADR 0008)"
+    )
     args = parser.parse_args(argv)
 
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to an older encoding
-    vocab = VocabDatabase(args.database)
+    vocab = VocabDatabase(args.database, meaning=args.meaning)
     try:
         wanted = set(args.vocabulary) if args.vocabulary else None
         shortlist = None

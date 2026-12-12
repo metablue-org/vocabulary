@@ -1,0 +1,53 @@
+{
+  "version": "1.0",
+  "truncation": null,
+  "padding": null,
+  "added_tokens": [],
+  "normalizer": {
+    "type": "BertNormalizer",
+    "clean_text": true,
+    "handle_chinese_chars": true,
+    "strip_accents": null,
+    "lowercase": true
+  },
+  "pre_tokenizer": {
+    "type": "BertPreTokenizer"
+  },
+  "post_processor": null,
+  "decoder": null,
+  "model": {
+    "type": "WordPiece",
+    "unk_token": "[UNK]",
+    "continuing_subword_prefix": "##",
+    "max_input_chars_per_word": 100,
+    "vocab": {
+      "[PAD]": 0,
+      "[UNK]": 1,
+      "[CLS]": 2,
+      "[SEP]": 3,
+      "[MASK]": 4,
+      "music": 5,
+      "popular": 6,
+      "rock": 7,
+      "songs": 8,
+      "city": 9,
+      "planning": 10,
+      "zoning": 11,
+      "civic": 12,
+      "betterment": 13,
+      "townscape": 14,
+      "improvement": 15,
+      "land": 16,
+      "use": 17,
+      "maps": 18,
+      "cartography": 19,
+      "gravity": 20,
+      "anomaly": 21,
+      "art": 22,
+      "multimedia": 23,
+      "-": 24,
+      "(": 25,
+      ")": 26
+    }
+  }
+}

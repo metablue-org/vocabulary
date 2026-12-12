@@ -16,17 +16,24 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+# Meaning-based search (ADR 0008). The package itself needs nothing beyond Python.
+meaning = ["numpy>=2.0", "tokenizers>=0.20"]
+
 [dependency-groups]
 dev = [
     "detect-secrets",
     "mypy",
+    "numpy>=2.0",  # so the tests cover the meaning add-on too
+    "tokenizers>=0.20",
     "pip-audit",
     "pre-commit",
     "pytest",
     "pytest-cov",
     "ruff",
 ]
-meaning = [
+# The meaning-search experiments (experiments/meaning_search.py), not the add-on
+experiments = [
     "model2vec>=0.12.1",
     "numpy>=2.5.5",
     "onnxruntime>=1.32.0",

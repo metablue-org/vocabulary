@@ -25,6 +25,7 @@ This project takes a different approach. The agent doesn't write headings from m
   - which broader, narrower and related headings it connects to;
   - which LC class numbers go with it.
 - **Lead from an old heading to its replacement.** Searching a heading LC has since replaced finds the current one, marked as the replacement.
+- **Find headings worded differently from your phrase (optional).** With meaning-based search turned on, "townscape" brings up "Streetscapes (Urban design)" and "Cities and towns", though neither uses that word. It's an add-on: it needs two more small programs and about 300 MB of prepared data, so it's off unless a tool asks for it. In our test on 200 books, it put LC's own headings in the top 5 more often: 67% instead of 60%.
 - **Run on your own computer,** with no internet connection, account or paid AI service.
 
 ## What's in it, and what isn't
@@ -49,7 +50,8 @@ For now, setting it up takes some comfort with typing commands, or a colleague w
    You don't need to download the LC Classification outline: it's already in this project's files, in the `lcc` folder.
 4. **Build your copy.** One command, typed in the project's folder, reads those files and builds a single 1.8 GB database file. It takes about 15 minutes on a laptop.
 5. **Search it.** Type a command with a phrase, and the matching headings appear in the window.
-6. **Connect it to an AI agent.** Programmers can call it from their own tools. "For developers" below lists exactly what it offers.
+6. **Optional: turn on meaning-based search.** One more command downloads a small AI model (about 30 MB, once) and prepares the headings in under a minute. After that, add `--meaning` to a search.
+7. **Connect it to an AI agent.** Programmers can call it from their own tools. "For developers" below lists exactly what it offers.
 
 ## For developers
 
@@ -71,6 +73,15 @@ uv run python -m metablue_vocab.measure data/vocab/<date>/vocab.sqlite
 uv run python -m metablue_vocab.recall data/vocab/<date>/vocab.sqlite recall-input.jsonl
 ```
 
+Meaning-based search is an optional add-on ([ADR 0008](docs/adr/0008-meaning-search-add-on.md)). It needs numpy and the tokenizers library (`uv sync` installs them for development):
+
+```
+uv run python -m metablue_vocab.meaning data/vocab/<date>/vocab.sqlite
+uv run python -m metablue_vocab.search data/vocab/<date>/vocab.sqlite "townscape" --meaning
+```
+
+The first command downloads the potion-base-8M model from Hugging Face once, pinned to one version and checked against known checksums. It saves the prepared numbers (0.29 GB for the 2026-12-03 snapshot) in a `meaning` folder next to the database. Run it again after building a new snapshot. `search`, `measure` and `recall` all take `--meaning`.
+
 - **Snapshots.** Each snapshot is kept as built. Add `--replace` to rebuild one that already exists.
 - **`measure`** checks a snapshot against the spec's targets. It searches 300 headings in each vocabulary by their own labels and times those searches. It also times 40 fixed topic phrases, on the first search after opening and again. Results are saved in a `measurements` folder next to the database.
 - **`recall`** measures whether LC's own headings for real books turn up near the top of the results. It reads a file of test books: one JSON line per book, with LC's headings and the phrases to search with (the format is described in `metablue_vocab/recall.py`). Results are saved in the same folder.
@@ -84,6 +95,8 @@ Install a fixed version from its tag:
 ```
 uv add "metablue-vocabulary @ git+https://github.com/metablue-org/vocabulary@v0.1.0"
 ```
+
+For meaning-based search, install the add-on too: `metablue-vocabulary[meaning] @ git+...`. It adds numpy and tokenizers. The package itself needs nothing beyond Python.
 
 ### What a tool calls
 
@@ -102,11 +115,11 @@ with VocabDatabase(Path("data/vocab/2026-12-03/vocab.sqlite")) as vocab:
 
 | Call | What it does | What comes back |
 |---|---|---|
-| `VocabDatabase(path)` | Opens a snapshot, read-only. Use it in a `with` block, or call `close()`. | Raises `FileNotFoundError` if there's no file, and `ValueError` if the snapshot was built with a different layout (rebuild it). |
-| `search(phrase, per_category=5, categories=None, vocabularies=None)` | Word search for a short topic phrase ([ADR 0005](docs/adr/0005-shortlists-per-vocabulary.md)). `categories` and `vocabularies` are sets that narrow it, such as `{"topical"}` or `{"lcsh", "lcgft"}`. | A list of `Candidate`: up to `per_category` results for each vocabulary and category, one list after another (LCSH, then LCGFT, then FAST). |
+| `VocabDatabase(path, meaning=False)` | Opens a snapshot, read-only. Use it in a `with` block, or call `close()`. `meaning=True` adds meaning-based search ([ADR 0008](docs/adr/0008-meaning-search-add-on.md)), which holds about 1.15 GB in memory. | Raises `FileNotFoundError` if there's no file, and `ValueError` if the snapshot was built with a different layout (rebuild it). With `meaning=True`: `ImportError` if the add-on isn't installed, `FileNotFoundError` if the snapshot isn't prepared for it, and `ValueError` if it was prepared for a different snapshot. Each message says how to fix it. |
+| `search(phrase, per_category=5, categories=None, vocabularies=None)` | Search for a short topic phrase ([ADR 0005](docs/adr/0005-shortlists-per-vocabulary.md)). With meaning search on, the LCSH topic and place lists, the LCGFT list and the FAST place list also take in headings close in meaning; exact and main-heading matches stay first. `categories` and `vocabularies` are sets that narrow it, such as `{"topical"}` or `{"lcsh", "lcgft"}`. | A list of `Candidate`: up to `per_category` results for each vocabulary and category, one list after another (LCSH, then LCGFT, then FAST). |
 | `heading(uri)` | Everything stored about one heading, current or not. This is also how a tool checks a link before using it. | A dict (below), or `None` if the URI isn't in the vocabulary. |
 | `with_wording(wording, vocabulary, lc_forms=False)` | Finds a heading by its exact wording, ignoring letter case and spacing. With `lc_forms`, a place also matches by how LC writes it. | A list of `(uri, how)` pairs. `how` is `"label"`, `"lc_form"` or `"replaced"` (the wording belongs to a deleted heading; the URI is what replaced it). |
-| `notices()` | The license notices for the data in this snapshot. A tool that shows or shares FAST headings must show them. | A list of strings. |
+| `notices()` | The license notices for the data in this snapshot, plus the model's when meaning search is on. A tool that shows or shares FAST headings must show them. | A list of strings. |
 | `snapshot_date` | The snapshot's date. | A string such as `"2026-12-03"`. |
 
 One `VocabDatabase` can be used for many searches; it remembers word counts while open. Open one per thread.
@@ -120,9 +133,9 @@ One `VocabDatabase` can be used for many searches; it remembers word counts whil
 | `category` | Which list it's in: `"topical"`, `"geographic"`, `"genre_form"`, `"chronological"`, `"event"`, `"personal"`, `"corporate"`, `"meeting"` or `"title"`. |
 | `label` | The heading as the vocabulary writes it, such as `"Land use--Planning"`. |
 | `rank` | Its place in its own list, from 1. Ranks aren't comparable across lists. |
-| `matched_on` | Why it was suggested: `"exact"` (the phrase is its wording or an alternate form), `"main"` (the phrase's main heading, [ADR 0007](docs/adr/0007-main-heading-of-a-phrase.md)), `"replaced"` (the phrase is a deleted heading's wording), `"label"` or `"variant"` (words matched its label or an alternate form). |
-| `matched_text` | The wording that matched, for showing a cataloger why. |
-| `score` | The word-match score used to order results inside a list. Not meaningful on its own. |
+| `matched_on` | Why it was suggested: `"exact"` (the phrase is its wording or an alternate form), `"main"` (the phrase's main heading, [ADR 0007](docs/adr/0007-main-heading-of-a-phrase.md)), `"replaced"` (the phrase is a deleted heading's wording), `"label"` or `"variant"` (words matched its label or an alternate form), or `"meaning"` (close in meaning to the phrase, found only by meaning search). |
+| `matched_text` | The wording that matched, for showing a cataloger why. For `"meaning"`, the heading's wording or "used for" wording closest in meaning. |
+| `score` | The score used to order results inside a list: word matches, plus meaning matches when meaning search is on. Not meaningful on its own. |
 | `usage_wc` | The usage count given in the FAST files for the heading. FAST only; `None` for LCSH and LCGFT. |
 
 Search never suggests deleted headings, subdivision records or headings whose identifier the source gave to two different headings.
