@@ -12,3 +12,8 @@ Apache License.
 Library of Congress data (LCSH, LCGFT, the LC Classification outline) is in the
 public domain in the United States. The file lcc/lcc-outline.txt is converted from
 the LC Classification Outline PDFs published by the Library of Congress.
+
+Meaning-based search (the optional "meaning" add-on) downloads and uses potion-base-8M
+by Minish Lab (https://huggingface.co/minishlab/potion-base-8M), under the MIT License.
+The model is not included in this project. tests/fixtures/meaning-model is a tiny
+made-up model for testing, made by tests/fixtures/make_meaning_model.py.

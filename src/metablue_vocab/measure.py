@@ -186,13 +186,14 @@ def _timed_searches(vocab: VocabDatabase, phrases: tuple[str, ...]) -> list[tupl
 
 
 def measure(
-    path: Path, size: int = SAMPLE_SIZE, seed: int = SEED
+    path: Path, size: int = SAMPLE_SIZE, seed: int = SEED, meaning: bool = False
 ) -> tuple[str, dict[str, OwnLabel], dict[str, SearchTime]]:
     """Time the topic phrases cold and warm, then search each sampled heading by its
-    label. Returns the snapshot date, the own-label results for each vocabulary, and how
-    long each set of searches took (keyed as in TIMED)."""
+    label, with meaning search added if asked (ADR 0008). Returns the snapshot date, the
+    own-label results for each vocabulary, and how long each set of searches took (keyed
+    as in TIMED)."""
     samples = sample_headings(path, size, seed)
-    vocab = VocabDatabase(path)
+    vocab = VocabDatabase(path, meaning=meaning)
     results: dict[str, OwnLabel] = {}
     timed: list[tuple[str, float]] = []
     try:
@@ -307,6 +308,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sample", type=int, default=SAMPLE_SIZE, help="headings per vocabulary")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument(
+        "--meaning", action="store_true", help="search with meaning search added (ADR 0008)"
+    )
+    parser.add_argument(
         "--out", type=Path, help="where to save the JSON (default: measurements/ by the database)"
     )
     args = parser.parse_args(argv)
@@ -314,7 +318,9 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to an older encoding
     measured = datetime.now().astimezone()
-    snapshot_date, results, search_times = measure(args.database, args.sample, args.seed)
+    snapshot_date, results, search_times = measure(
+        args.database, args.sample, args.seed, args.meaning
+    )
     print(report(snapshot_date, results, search_times, args.sample, args.seed))
 
     out = args.out or (
@@ -329,6 +335,7 @@ def main(argv: list[str] | None = None) -> int:
         "package_version": _package_version(),
         "sample_size": args.sample,
         "seed": args.seed,
+        "meaning": args.meaning,
         "targets": {
             "own_label": "every sampled heading found first",
             "search_time": f"{TIME_SHARE:.0%} under {TIME_LIMIT} s in each set of searches",

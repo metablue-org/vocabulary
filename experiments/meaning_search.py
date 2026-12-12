@@ -1,12 +1,13 @@
 """Experiment for VOC #12: does meaning-based search find LC's headings that word search misses?
 
-Not part of the package. It needs the "meaning" dependency group, which the package itself
+Not part of the package. It needs the "experiments" dependency group, which the package itself
 never uses (ADR 0002, "How search works", step 3):
 
-    uv run --group meaning python experiments/meaning_search.py vectors DATABASE --model bge-small
-    uv run --group meaning python experiments/meaning_search.py recall DATABASE INPUT \
+    uv run --group experiments python experiments/meaning_search.py vectors DATABASE \
+        --model bge-small
+    uv run --group experiments python experiments/meaning_search.py recall DATABASE INPUT \
         --model bge-small --arm combined
-    uv run --group meaning python experiments/meaning_search.py speed DATABASE INPUT \
+    uv run --group experiments python experiments/meaning_search.py speed DATABASE INPUT \
         --model bge-small --arm combined
 
 "compare" takes the same arguments, plus --out CSV, and lists the headings an arm brings into

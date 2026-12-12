@@ -4,8 +4,16 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+To be released as 0.2.0.
+
 ### Added
-- `experiments/meaning_search.py` tests meaning-based search against word search on the recall check. It needs the separate `meaning` dependency group (numpy, sentence-transformers, model2vec); the package itself still has no dependencies (VOC #12).
+- Meaning-based search, as an optional add-on (ADR 0008, VOC #36):
+  - Install `metablue-vocabulary[meaning]` (numpy and tokenizers), prepare a snapshot with `python -m metablue_vocab.meaning DATABASE`, and open it with `VocabDatabase(path, meaning=True)`.
+  - In the LCSH topic and place lists, the LCGFT list and the FAST place list, search then also finds headings close in meaning to the phrase, marked `matched_on` "meaning". Exact and main-heading matches stay first.
+  - `notices()` adds the model's license notice.
+  - `search`, `measure` and `recall` take `--meaning`.
+  - Without the add-on, nothing changes.
+- `experiments/meaning_search.py` tests meaning-based search against word search on the recall check. It needs the separate `experiments` dependency group (numpy, sentence-transformers, model2vec, ONNX Runtime); the package itself still has no dependencies (VOC #12).
 - The meaning-search experiment can also run bge-small with ONNX Runtime, test compact storage and headings' own wordings only, and time building the numbers (VOC #34). ADR 0008 decides to offer meaning search as an optional add-on with the light model.
 - The LC Classification outline (6,571 class ranges, converted from LC's published PDFs) is included in the `lcc` folder, and the build uses it unless told otherwise, so nobody has to convert it themselves.
 - The recall check gives partial credit. Next to the strict score (LC's own heading in the top 5, 10 or 20), it reports a second score that also counts a heading one step broader or narrower than LC's, by the links LCSH, LCGFT or FAST records, with examples. When only the main heading of LC's pre-combined heading turns up, that's counted on its own line, in neither score. No model judges anything, and the report says near misses are a guide until catalogers have weighed in (VOC #30).
