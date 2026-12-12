@@ -4,7 +4,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
-To be released as 0.2.0.
+## [0.2.0] - 2026-12-12
+
+Adds meaning-based search as an optional add-on. Nothing changes for tools that don't turn it on, and the package itself still needs nothing beyond Python.
 
 ### Added
 - Meaning-based search, as an optional add-on (ADR 0008, VOC #36):

@@ -1,6 +1,6 @@
 # MetaBlue Vocabulary
 
-> **Early version (0.1.0): a promising start, with more work to do.** See [what works today](docs/STATUS.md).
+> **Early version (0.2.0): a promising start, with more work to do.** See [what works today](docs/STATUS.md).
 
 A free copy of the subject vocabularies most US academic library catalogers use, searchable on your own computer:
 - the Library of Congress Subject Headings (LCSH);
@@ -93,10 +93,10 @@ The design is in [ADR 0002](docs/adr/0002-local-vocabulary-database.md). How LC'
 Install a fixed version from its tag:
 
 ```
-uv add "metablue-vocabulary @ git+https://github.com/metablue-org/vocabulary@v0.1.0"
+uv add "metablue-vocabulary @ git+https://github.com/metablue-org/vocabulary@v0.2.0"
 ```
 
-For meaning-based search, install the add-on too: `metablue-vocabulary[meaning] @ git+...`. It adds numpy and tokenizers. The package itself needs nothing beyond Python.
+For meaning-based search, install the add-on too: `uv add "metablue-vocabulary[meaning] @ git+https://github.com/metablue-org/vocabulary@v0.2.0"`. It adds numpy and tokenizers. The package itself needs nothing beyond Python.
 
 ### What a tool calls
 
