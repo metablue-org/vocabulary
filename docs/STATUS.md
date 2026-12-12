@@ -58,13 +58,19 @@ Last updated: 2026-12-12. Current phase: **Phase 2, Better context** ([PLAN.md](
     - Speed: 99.8% of the 900 own-label searches under 0.5 seconds (median 0.09 s), and 96.7% of 300 recall phrases (median 0.15 s, against 99.0% and 0.10 s without it).
     - Memory: about 1.15 GB more while open.
   - **The method:** reproduced with numpy. It gives the same numbers as the model's own library on 20,000 sampled wordings, and the prepared numbers match the experiment's for 99.99% of wordings (the rest differ by one rounding step).
+- **Searching twice finds more of LC's headings** ([ADR 0009](adr/0009-search-again.md), proposed; VOC #28). A model wrote search phrases for each of the 200 test books, then wrote more in a second round. Results, with every phrase pooled:
+  - **Word search:** LC's heading in the top 5 for 70% of LC's 615 headings when the model saw its first results before the second round. That's up from 60%, and 68% when it saw none.
+  - **Word and meaning search:** 76% when the model saw its first results, 75% when it saw none, and 67% with one round.
+  - **The model's picks:** after seeing results, it picked 7.5 headings per book, all from those shown. 20% were LC's own, and when LC's heading was shown it was picked 84% of the time.
+  - **Cost:** the second round cost under a tenth of a cent and about 4 seconds per book with a small model (about a fifth of that without the results).
+  - **Tools for the test:** `python -m metablue_vocab.results` writes each phrase's top results with scope notes for a tool to show its model, and `recall --sources` scores chosen groups of phrases.
 - **Other tools can depend on version 0.2.0.** The README documents the interface: open a snapshot (with or without meaning search), search it, read a heading's details, find a heading by its exact wording, and show the license notices. The package ships its type information.
 - **One command checks a snapshot** against the spec's targets (`python -m metablue_vocab.measure`): it searches 300 headings per vocabulary by their own labels, times those searches and 40 fixed topic phrases (on the first search after opening, and again), and saves the results with the snapshot date.
 
 ## Not built yet
 
 - FAST headings derived from chosen LCSH headings, by rule (VOC #18).
-- Generated descriptions and meaning-based search.
+- Generated descriptions (meaning-based search is an add-on, ADR 0008).
 
 ## Known limits
 
