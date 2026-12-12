@@ -5,6 +5,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- ADR 0009: a tool should search in two rounds, showing its model the first round's results. On the 200-book recall test this raised LC's headings in the top 5 from 60% to 70% (76% with meaning search), at under a tenth of a cent per book (VOC #28).
 - `python -m metablue_vocab.results` writes each test phrase's top results in the lists the recall check scores (LCSH topics and places, LCGFT, FAST places), with each heading's scope note, so a tool can show them to its model before it searches again (VOC #40, for VOC #28).
 - The recall check's `--sources` option scores only the named groups of phrases, and pools just them, so a second round can be scored with the first-round phrases but apart from other second rounds (VOC #40).
 

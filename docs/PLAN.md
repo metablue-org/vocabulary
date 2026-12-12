@@ -51,8 +51,8 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 - [ ] A decision record chooses how description generation calls models
 - [ ] A sample of a few hundred descriptions is tested against plain search, and the result recorded
 - [ ] If they help: the owner approves the full run (estimated $10-25) and descriptions are added to search; if not, they stay as reading context only
-- [x] Meaning-based search is measured against word search, and kept only if it's better (VOC #12: combined search raised the top 5 from 60% to 68%; how to offer it is still to be decided)
-- [ ] Letting an agent see search results and search again is measured on the 200-book recall check, against the Phase 1 result and meaning-based search, with its cost per book, and a decision record says whether to adopt it (VOC #28)
+- [x] Meaning-based search is measured against word search, and kept only if it's better (VOC #12: combined search raised the top 5 from 60% to 67%; offered as an optional add-on in version 0.2.0, [ADR 0008](adr/0008-meaning-search-add-on.md))
+- [x] Letting an agent see search results and search again is measured on the 200-book recall check, against the Phase 1 result and meaning-based search, with its cost per book, and a decision record says whether to adopt it (VOC #28: a second round after seeing the results raised the top 5 from 60% to 70%, or 76% with meaning search, at under a tenth of a cent per book; [ADR 0009](adr/0009-search-again.md))
 
 ## Later
 
