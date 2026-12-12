@@ -2,7 +2,7 @@
 
 What works today. Updated with every change a user would notice.
 
-Last updated: 2026-12-06. Current phase: **Phase 2, Better context** ([PLAN.md](PLAN.md)). Phase 1 is done and tagged as version 0.1.0 ([delivery brief](briefs/2026-12-06-subject-vocabularies-0-1-0.md)).
+Last updated: 2026-12-12. Current phase: **Phase 2, Better context** ([PLAN.md](PLAN.md)). Version 0.2.0 adds meaning-based search as an optional add-on. Phase 1 is done and tagged as version 0.1.0 ([delivery brief](briefs/2026-12-06-subject-vocabularies-0-1-0.md)).
 
 ## Works now
 
@@ -58,7 +58,7 @@ Last updated: 2026-12-06. Current phase: **Phase 2, Better context** ([PLAN.md](
     - Speed: 99.8% of the 900 own-label searches under 0.5 seconds (median 0.09 s), and 96.7% of 300 recall phrases (median 0.15 s, against 99.0% and 0.10 s without it).
     - Memory: about 1.15 GB more while open.
   - **The method:** reproduced with numpy. It gives the same numbers as the model's own library on 20,000 sampled wordings, and the prepared numbers match the experiment's for 99.99% of wordings (the rest differ by one rounding step).
-- **Other tools can depend on version 0.1.0.** The README documents the interface: open a snapshot, search it, read a heading's details, find a heading by its exact wording, and show the license notices. The package ships its type information.
+- **Other tools can depend on version 0.2.0.** The README documents the interface: open a snapshot (with or without meaning search), search it, read a heading's details, find a heading by its exact wording, and show the license notices. The package ships its type information.
 - **One command checks a snapshot** against the spec's targets (`python -m metablue_vocab.measure`): it searches 300 headings per vocabulary by their own labels, times those searches and 40 fixed topic phrases (on the first search after opening, and again), and saves the results with the snapshot date.
 
 ## Not built yet
