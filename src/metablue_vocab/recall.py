@@ -24,7 +24,7 @@ heading it starts with: "Rohingya (Burmese people)" here, but all of
 **What counts as found.** Each phrase is searched once. A heading is found if it comes
 within the first 5 of its own shortlist (the default) for any of the book's phrases from
 that source. Recall at 10 and 20 shows how much is just out of reach. "all" pools every
-source's phrases.
+source's phrases; `--sources` chooses which sources are read, and so which are pooled.
 
 **Near misses (partial credit).** The strict score counts only LC's own heading. A second
 score also counts a heading as found when search found one directly broader or narrower
@@ -407,6 +407,15 @@ def read_books(path: Path) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
+def choose_sources(books: list[dict[str, Any]], sources: list[str]) -> list[dict[str, Any]]:
+    """The books with only these sources' phrases, so "all" pools just them."""
+    chosen = set(sources)
+    return [
+        {**book, "phrases": {k: v for k, v in book["phrases"].items() if k in chosen}}
+        for book in books
+    ]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Measure shortlist recall on LC's headings for real books."
@@ -419,6 +428,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--meaning", action="store_true", help="search with meaning search added (ADR 0008)"
     )
+    parser.add_argument(
+        "--sources",
+        help="comma-separated phrase sources to read and pool (default: every source)",
+    )
     args = parser.parse_args(argv)
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to an older encoding
@@ -426,7 +439,16 @@ def main(argv: list[str] | None = None) -> int:
     measured = datetime.now().astimezone()
     vocab = VocabDatabase(args.database, meaning=args.meaning)
     try:
-        result = measure(vocab, read_books(args.input))
+        books = read_books(args.input)
+        sources = (
+            [s.strip() for s in args.sources.split(",") if s.strip()] if args.sources else None
+        )
+        if sources is not None:
+            missing = sorted(set(sources) - {s for book in books for s in book["phrases"]})
+            if missing:
+                parser.error(f"no phrases from: {', '.join(missing)}")
+            books = choose_sources(books, sources)
+        result = measure(vocab, books)
     finally:
         vocab.close()
     print(report(result))
@@ -440,6 +462,7 @@ def main(argv: list[str] | None = None) -> int:
         "database": args.database.name,
         "input": args.input.name,
         "meaning": args.meaning,
+        "sources": sources,
         "depths": list(DEPTHS),
         **asdict(result),
     }
