@@ -1,7 +1,7 @@
 # 9. A tool should search twice; showing the model its results helps a little
 
 Date: 2026-12-12
-Status: Proposed
+Status: Accepted
 
 ## Context
 

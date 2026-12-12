@@ -58,7 +58,7 @@ Last updated: 2026-12-12. Current phase: **Phase 2, Better context** ([PLAN.md](
     - Speed: 99.8% of the 900 own-label searches under 0.5 seconds (median 0.09 s), and 96.7% of 300 recall phrases (median 0.15 s, against 99.0% and 0.10 s without it).
     - Memory: about 1.15 GB more while open.
   - **The method:** reproduced with numpy. It gives the same numbers as the model's own library on 20,000 sampled wordings, and the prepared numbers match the experiment's for 99.99% of wordings (the rest differ by one rounding step).
-- **Searching twice finds more of LC's headings** ([ADR 0009](adr/0009-search-again.md), proposed; VOC #28). A model wrote search phrases for each of the 200 test books, then wrote more in a second round. Results, with every phrase pooled:
+- **Searching twice finds more of LC's headings** ([ADR 0009](adr/0009-search-again.md); VOC #28). A model wrote search phrases for each of the 200 test books, then wrote more in a second round. Results, with every phrase pooled:
   - **Word search:** LC's heading in the top 5 for 70% of LC's 615 headings when the model saw its first results before the second round. That's up from 60%, and 68% when it saw none.
   - **Word and meaning search:** 76% when the model saw its first results, 75% when it saw none, and 67% with one round.
   - **The model's picks:** after seeing results, it picked 7.5 headings per book, all from those shown. 20% were LC's own, and when LC's heading was shown it was picked 84% of the time.
