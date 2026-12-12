@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+- `python -m metablue_vocab.results` writes each test phrase's top results in the lists the recall check scores (LCSH topics and places, LCGFT, FAST places), with each heading's scope note, so a tool can show them to its model before it searches again (VOC #40, for VOC #28).
+- The recall check's `--sources` option scores only the named groups of phrases, and pools just them, so a second round can be scored with the first-round phrases but apart from other second rounds (VOC #40).
+
 ## [0.2.0] - 2026-12-12
 
 Adds meaning-based search as an optional add-on. Nothing changes for tools that don't turn it on, and the package itself still needs nothing beyond Python.

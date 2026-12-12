@@ -84,7 +84,8 @@ The first command downloads the potion-base-8M model from Hugging Face once, pin
 
 - **Snapshots.** Each snapshot is kept as built. Add `--replace` to rebuild one that already exists.
 - **`measure`** checks a snapshot against the spec's targets. It searches 300 headings in each vocabulary by their own labels and times those searches. It also times 40 fixed topic phrases, on the first search after opening and again. Results are saved in a `measurements` folder next to the database.
-- **`recall`** measures whether LC's own headings for real books turn up near the top of the results. It reads a file of test books: one JSON line per book, with LC's headings and the phrases to search with (the format is described in `metablue_vocab/recall.py`). Results are saved in the same folder.
+- **`recall`** measures whether LC's own headings for real books turn up near the top of the results. It reads a file of test books: one JSON line per book, with LC's headings and the phrases to search with (the format is described in `metablue_vocab/recall.py`). Results are saved in the same folder. `--sources title,model` scores only those groups of phrases, and pools just them.
+- **`results`** (`python -m metablue_vocab.results DATABASE INPUT OUT --source model`) writes each phrase's top 5 results in the lists the recall check scores, with each heading's scope note. It's for testing whether a model that sees these results can pick closer headings or search again (VOC #28). LC's own headings for the book are never written.
 
 The design is in [ADR 0002](docs/adr/0002-local-vocabulary-database.md). How LC's files are read is in [ADR 0004](docs/adr/0004-reading-lcsh-and-lcgft.md).
 
