@@ -1,7 +1,7 @@
 # 10. Descriptions are written by a script here, through OpenRouter's batch service
 
 Date: 2026-12-12
-Status: Proposed
+Status: Accepted
 
 ## Context
 
