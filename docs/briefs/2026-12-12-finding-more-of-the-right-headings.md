@@ -82,14 +82,17 @@ These figures include other MetaBlue work done in the same sessions. Active sess
 
 ## What's next
 
-1. **Ask working catalogers.** This is the step we've been waiting for.
+1. **Use it in a working tool.** The next step is a cataloging tool built on this project. Using it for real will show what else search needs, and changes here will follow from that.
+2. **Give search better clues about the book.** The table of contents, jacket text or a few pages could reach subjects the title and summary don't mention. That work belongs to the tools that read the book. This project can measure whether it helps.
+3. **Small fixes**, such as matching "Field work" with LC's "Fieldwork", and deriving FAST headings from chosen LCSH headings.
+4. **Keeping the copy current**, with a way to apply LCSH's monthly changes.
+5. **Ask working catalogers**, once there's a complete tool to show them.
    - Which near misses would they accept?
    - What should a good list of suggestions look like?
    - Which schemes matter after these?
 
-   Their answers will set a target, and decide what comes next.
-2. **Give search better clues about the book.** The table of contents, jacket text or a few pages could reach subjects the title and summary don't mention. That work belongs to the tools that read the book. This project can measure whether it helps.
-3. **Small fixes**, such as matching "Field work" with LC's "Fieldwork", and deriving FAST headings from chosen LCSH headings.
-4. **Keeping the copy current**, with a way to apply LCSH's monthly changes.
+   Their answers will set a target. Until then, the strict score against LC's own headings is the measure.
+
+*Updated 2026-12-13: cataloger feedback moved to after a complete tool exists, so building doesn't wait for it.*
 
 The decisions behind this phase are recorded in ADRs [0008](../adr/0008-meaning-search-add-on.md) (meaning search), [0009](../adr/0009-search-again.md) (searching twice), [0010](../adr/0010-description-model-calls.md) and [0011](../adr/0011-descriptions-stay-out-of-search.md) (descriptions).
