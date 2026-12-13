@@ -1,7 +1,7 @@
 # 11. Generated descriptions stay out of search
 
 Date: 2026-12-12
-Status: Proposed
+Status: Accepted
 
 ## Context
 

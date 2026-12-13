@@ -74,7 +74,7 @@ Last updated: 2026-12-12. Current phase: **Phase 2, Better context** ([PLAN.md](
 ## Not built yet
 
 - FAST headings derived from chosen LCSH headings, by rule (VOC #18).
-- Generated descriptions in a snapshot. A sample test found they don't help search's top 5 ([ADR 0011](adr/0011-descriptions-stay-out-of-search.md)), so they aren't added.
+- Generated descriptions in a snapshot. A sample test found they don't help search's top 5 ([ADR 0011](adr/0011-descriptions-stay-out-of-search.md)), so they aren't added, and the rest aren't written for now.
 
 ## Known limits
 
