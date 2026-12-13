@@ -1,0 +1,20 @@
+# Settings for writing descriptions (ADR 0010). The script reads these; nothing here is secret.
+# The OpenRouter key is read from the environment variable named in key_env, never from here.
+
+model = "anthropic/claude-haiku-5.5"
+prompt = "describe-2"            # the instructions are in prompt-describe-2.md
+base_url = "https://openrouter.ai/api/v1"
+key_env = "OPENROUTER_API_KEY"
+
+group_size = 20                  # headings per request
+max_tokens_per_heading = 150     # the cap on each answer is this times the group, plus 100
+expected_tokens_per_heading = 100  # for the estimate; the sample replaces it with real counts
+
+# OpenRouter's batch price for the model, in US dollars per million tokens (half the regular
+# $0.10 / $0.50; checked 2026-12-12). Used only for estimates: the real cost comes from
+# OpenRouter's own count for each batch.
+input_usd_per_mtok = 0.05
+output_usd_per_mtok = 0.25
+
+# The script stops before sending anything whose worst-case estimate is over this.
+cap_usd = 1.00  # raised to $2.50 for the VOC #10 sample (owner's OK, 2026-12-12), then reset

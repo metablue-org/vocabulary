@@ -60,10 +60,11 @@ select = ["E", "F", "I", "UP", "B", "S"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "descriptions"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # so tests can import the descriptions script
 addopts = "--cov=metablue_vocab --cov-report=term-missing:skip-covered"
 
 [tool.coverage.run]

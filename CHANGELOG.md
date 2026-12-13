@@ -5,6 +5,8 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ## [Unreleased]
 
 ### Added
+- ADR 0011: generated descriptions stay out of search. On a fair sample of 56,455 headings, written for $0.86, they didn't raise LC's headings in the top 5 (60% to 59% with word search, 67% either way with meaning search), so the rest aren't written for now (VOC #10).
+- `descriptions/describe.py` writes heading descriptions through OpenRouter's batch service, and `experiments/description_search.py` measures whether they help search (ADR 0010, VOC #10). Neither is part of the installed package.
 - ADR 0010: descriptions will be written by a script in this repository, outside the installed package, through OpenRouter's batch service, with several headings per request. Nothing new is installed, and the estimated full run is about $8–15 (VOC #9).
 - ADR 0009: a tool should search in two rounds, showing its model the first round's results. On the 200-book recall test this raised LC's headings in the top 5 from 60% to 70% (76% with meaning search), at under a tenth of a cent per book (VOC #28).
 - `python -m metablue_vocab.results` writes each test phrase's top results in the lists the recall check scores (LCSH topics and places, LCGFT, FAST places), with each heading's scope note, so a tool can show them to its model before it searches again (VOC #40, for VOC #28).

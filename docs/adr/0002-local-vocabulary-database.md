@@ -91,7 +91,7 @@ The search assumes it gets short topic phrases. Pulling those out of the item is
 
 ### Generated descriptions
 
-*How the model is called, and how the sample is written, was changed by [ADR 0010](0010-description-model-calls.md).*
+*How the model is called, and how the sample is written, was changed by [ADR 0010](0010-description-model-calls.md). The sample test found descriptions don't help search, so [ADR 0011](0011-descriptions-stay-out-of-search.md) keeps them out.*
 
 - **Written by Haiku 5.5** (the `vocabulary_descriptions` role) from LC's own notes, alternate forms and related terms only. That input is treated as untrusted data and kept in its own section of the prompt.
 - **Some context comes from code, not the model.** For example, every LCGFT entry starts with a fixed line saying it describes what an item is, not what it's about, because LCSH and LCGFT often share a label ("Rock music" is in both).
