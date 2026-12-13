@@ -17,4 +17,4 @@ input_usd_per_mtok = 0.05
 output_usd_per_mtok = 0.25
 
 # The script stops before sending anything whose worst-case estimate is over this.
-cap_usd = 2.50  # Matt approved up to $2.50 for the VOC #10 sample (2026-12-12)
+cap_usd = 1.00  # raised to $2.50 for the VOC #10 sample (owner's OK, 2026-12-12), then reset

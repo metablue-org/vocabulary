@@ -59,6 +59,6 @@ A local, searchable copy of the vocabularies catalogers choose headings from: FA
 ## Open questions
 
 - Which vocabularies after LCSH and LCGFT: MeSH, Homosaurus, others? (Ask catalogers.)
-- Do generated descriptions find better headings than plain search? (Test on a sample.)
-- Which model gateway does description generation use ([ADR 0003](adr/0003-own-repository.md))?
+- ~~Do generated descriptions find better headings than plain search?~~ Not in the top 5, on a 56,000-heading sample ([ADR 0011](adr/0011-descriptions-stay-out-of-search.md)).
+- ~~Which model gateway does description generation use?~~ A script here, through OpenRouter's batch service ([ADR 0010](adr/0010-description-model-calls.md)).
 - Should built snapshots ever be shared, with the FAST license notice, to save libraries the build?

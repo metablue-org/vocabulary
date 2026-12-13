@@ -64,13 +64,17 @@ Last updated: 2026-12-12. Current phase: **Phase 2, Better context** ([PLAN.md](
   - **The model's picks:** after seeing results, it picked 7.5 headings per book, all from those shown. 20% were LC's own, and when LC's heading was shown it was picked 84% of the time.
   - **Cost:** the second round cost under a tenth of a cent and about 4 seconds per book with a small model (about a fifth of that without the results).
   - **Tools for the test:** `python -m metablue_vocab.results` writes each phrase's top results with scope notes for a tool to show its model, and `recall --sources` scores chosen groups of phrases.
+- **Generated descriptions were tested, and don't help search's top 5** ([ADR 0011](adr/0011-descriptions-stay-out-of-search.md); VOC #10). A small AI model wrote plain-language descriptions of 48,784 LCSH and LCGFT headings from LC's own notes, other wordings and links, for $0.86 in all.
+  - **Word search:** LC's heading in the top 5 for 59% of LC's 615 headings with descriptions, against 60% without. The top 20 rose from 69% to 73%.
+  - **Word and meaning search:** 67% in the top 5 either way, and 76% against 75% in the top 20.
+  - **The script stays** (`descriptions/describe.py`, ADR 0010), and so does the sample, for later tests.
 - **Other tools can depend on version 0.2.0.** The README documents the interface: open a snapshot (with or without meaning search), search it, read a heading's details, find a heading by its exact wording, and show the license notices. The package ships its type information.
 - **One command checks a snapshot** against the spec's targets (`python -m metablue_vocab.measure`): it searches 300 headings per vocabulary by their own labels, times those searches and 40 fixed topic phrases (on the first search after opening, and again), and saves the results with the snapshot date.
 
 ## Not built yet
 
 - FAST headings derived from chosen LCSH headings, by rule (VOC #18).
-- Generated descriptions (meaning-based search is an add-on, ADR 0008).
+- Generated descriptions in a snapshot. A sample test found they don't help search's top 5 ([ADR 0011](adr/0011-descriptions-stay-out-of-search.md)), so they aren't added.
 
 ## Known limits
 

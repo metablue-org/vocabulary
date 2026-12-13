@@ -49,8 +49,8 @@ This phase supplies the vocabulary part of the Cataloging Assistant's Phase 1.
 **Done when:**
 - [x] The recall check also gives partial credit when search finds a heading one step broader or narrower than LC's, using LCSH's own links, and every Phase 2 measurement reports it next to the strict score (VOC #30)
 - [x] A decision record chooses how description generation calls models (VOC #9: a script here, through OpenRouter's batch service; [ADR 0010](adr/0010-description-model-calls.md))
-- [ ] Descriptions for a fair sample of headings are tested in word search and meaning search, against both without them, and the result recorded
-- [ ] If they help: the owner approves the full run (estimated $8-15) and descriptions are added to search; if not, they stay as reading context only
+- [x] Descriptions for a fair sample of headings are tested in word search and meaning search, against both without them, and the result recorded (VOC #10: 56,455 headings for $0.86; no gain in the top 5, so descriptions stay out of search; [ADR 0011](adr/0011-descriptions-stay-out-of-search.md))
+- [ ] If they help: the owner approves the full run (estimated $8-15) and descriptions are added to search; if not, they stay as reading context only (they didn't help; ADR 0011 proposes not writing the rest for now)
 - [x] Meaning-based search is measured against word search, and kept only if it's better (VOC #12: combined search raised the top 5 from 60% to 67%; offered as an optional add-on in version 0.2.0, [ADR 0008](adr/0008-meaning-search-add-on.md))
 - [x] Letting an agent see search results and search again is measured on the 200-book recall check, against the Phase 1 result and meaning-based search, with its cost per book, and a decision record says whether to adopt it (VOC #28: a second round after seeing the results raised the top 5 from 60% to 70%, or 76% with meaning search, at under a tenth of a cent per book; [ADR 0009](adr/0009-search-again.md))
 

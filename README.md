@@ -87,7 +87,7 @@ The first command downloads the potion-base-8M model from Hugging Face once, pin
 - **`recall`** measures whether LC's own headings for real books turn up near the top of the results. It reads a file of test books: one JSON line per book, with LC's headings and the phrases to search with (the format is described in `metablue_vocab/recall.py`). Results are saved in the same folder. `--sources title,model` scores only those groups of phrases, and pools just them.
 - **`results`** (`python -m metablue_vocab.results DATABASE INPUT OUT --source model`) writes each phrase's top 5 results in the lists the recall check scores, with each heading's scope note. It's for testing whether a model that sees these results can pick closer headings or search again (VOC #28). LC's own headings for the book are never written.
 
-**Writing descriptions (being tested).** `descriptions/describe.py` writes short descriptions of LCSH and LCGFT headings with an AI model, through OpenRouter's batch service ([ADR 0010](docs/adr/0010-description-model-calls.md)). It isn't part of the installed package, needs nothing beyond Python, and costs money to run, so it shows an estimate first and stops if that's over the cap in `descriptions/settings.toml`. It needs an OpenRouter key in `OPENROUTER_API_KEY`.
+**Writing descriptions (tested; not used in search).** `descriptions/describe.py` writes short descriptions of LCSH and LCGFT headings with an AI model, through OpenRouter's batch service ([ADR 0010](docs/adr/0010-description-model-calls.md)). It isn't part of the installed package, needs nothing beyond Python, and costs money to run, so it shows an estimate first and stops if that's over the cap in `descriptions/settings.toml`. It needs an OpenRouter key in `OPENROUTER_API_KEY`.
 
 ```
 uv run python -m descriptions.describe prepare data/vocab/<date>/vocab.sqlite headings.txt work
@@ -95,7 +95,7 @@ uv run python -m descriptions.describe submit work first
 uv run python -m descriptions.describe fetch work first
 ```
 
-`prepare` reads LC's notes, other wordings and links for each heading listed in `headings.txt`. Headings with none of these are marked "thin" and never sent. `fetch` saves the descriptions once the batch is done (usually within an hour, at most a day), and then deletes the batch from OpenRouter. The instructions the model gets are in `descriptions/prompt-describe-1.md`. `experiments/description_search.py` measures whether descriptions help search (VOC #10).
+`prepare` reads LC's notes, other wordings and links for each heading listed in `headings.txt`. Headings with none of these are marked "thin" and never sent. `fetch` saves the descriptions once the batch is done (usually within an hour, at most a day), and then deletes the batch from OpenRouter. The instructions the model gets are in `descriptions/prompt-describe-1.md`. `experiments/description_search.py` measures whether descriptions help search. On a sample of 56,455 headings they didn't help the top 5, so snapshots don't include them ([ADR 0011](docs/adr/0011-descriptions-stay-out-of-search.md)).
 
 The design is in [ADR 0002](docs/adr/0002-local-vocabulary-database.md). How LC's files are read is in [ADR 0004](docs/adr/0004-reading-lcsh-and-lcgft.md).
 
