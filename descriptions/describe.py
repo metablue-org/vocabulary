@@ -9,7 +9,8 @@ an item, a book or a library goes through it.
     python -m descriptions.describe fetch WORK NAME [--keep]
 
 - prepare: reads each heading in URIS (one identifier per line) and writes WORK/material.jsonl.
-  Headings with nothing to go on (no notes, other wordings or links) are written to
+  Headings with nothing to go on (no notes, other wordings, parts or links besides broader
+  headings) are written to
   WORK/thin.jsonl as "thin" by code, and are never sent. It prints an estimate.
 - submit: groups the material into requests, prints an estimate, and stops if the worst case
   is over the cap in settings.toml. Otherwise it sends one batch and saves WORK/NAME.batch.json.
@@ -141,7 +142,8 @@ def gather(vocab: Lookup, uri: str) -> Material | None:
         category,
         form,
         [f"Kind: {kind_name(vocabulary, category, form)}", *lines],
-        thin=len(lines) == 0,
+        # Only broader headings to go on: a model would just repeat the heading.
+        thin=all(line.startswith("Broader: ") for line in lines),
     )
 
 

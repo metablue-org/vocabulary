@@ -123,18 +123,24 @@ class BareVocab:
             "label": "Smith Creek (Or.)",
             "notes": [{"marc_tag": "667", "text": "Internal note"}],
             "variants": [{"kind": "earlier_form", "label": "Smith Cr."}],
-            "relations": [{"kind": "broader", "target_label": ""}],
+            "relations": [
+                {"kind": "broader", "target_label": ""},
+                {"kind": "broader", "target_label": "Rivers--Oregon"},
+            ],
             "narrower": [],
         }
 
 
 def test_thin_means_nothing_beyond_the_kind(database: Path) -> None:
     bare = describe.gather(BareVocab(), "http://id.loc.gov/authorities/subjects/sh0")
-    assert bare is not None and bare.thin and bare.lines == ["Kind: LCSH place"]
+    assert bare is not None and bare.thin
+    assert bare.lines == ["Kind: LCSH place", "Broader: Rivers--Oregon"]
     with VocabDatabase(database) as vocab:
         found = [describe.gather(vocab, uri) for uri in all_lc(database)]
     materials = [m for m in found if m is not None]
-    assert materials and all(m.thin == (len(m.lines) == 1) for m in materials)
+    assert materials and all(
+        m.thin == all(line.startswith("Broader: ") for line in m.lines[1:]) for m in materials
+    )
 
 
 def test_requests_group_headings_and_fence_the_material(
