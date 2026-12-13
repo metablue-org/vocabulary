@@ -248,6 +248,7 @@ def test_submit_and_fetch(database: Path, tmp_path: Path, settings: describe.Set
     fake.status = "completed"
     assert describe.fetch(work, "s1", settings, fake, log)
     written = describe.read_jsonl(work / "s1.descriptions.jsonl")
+    assert len(describe.read_jsonl(work / "s1.results.jsonl")) == 2
     order = list(saved["requests"]["g00001"].values())
     assert [(w["uri"], w["thin"]) for w in written] == [(order[0], False), (order[1], True)]
     retry = (work / "s1.retry.txt").read_text(encoding="utf-8").split()
@@ -337,7 +338,25 @@ def test_openrouter_calls(monkeypatch: pytest.MonkeyPatch, settings: describe.Se
     FakeConnection.status, FakeConnection.text = 402, "not enough credit"
     with pytest.raises(SystemExit, match="402"):
         call("GET", "/batches/x", None)
+    FakeConnection.status, FakeConnection.text = 503, "not readable yet"
+    with pytest.raises(describe.Busy):
+        call("GET", "/batches/x", None)
     FakeConnection.status, FakeConnection.text = 200, '{"id": "batch_1"}'
+
+
+def test_fetch_waits_while_openrouter_is_busy(
+    database: Path, tmp_path: Path, settings: describe.Settings
+) -> None:
+    work = prepared(database, tmp_path, settings)
+    fake = FakeOpenRouter()
+    describe.submit(work, "s4", settings, fake, io.StringIO(), only={POPULAR_MUSIC})
+
+    def busy(method: str, path: str, body: dict[str, Any] | None) -> dict[str, Any]:
+        raise describe.Busy("OpenRouter said 503: not readable yet")
+
+    log = io.StringIO()
+    assert not describe.fetch(work, "s4", settings, busy, log)
+    assert "isn't readable yet" in log.getvalue()
 
 
 def test_command_line(database: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -350,3 +369,21 @@ def test_command_line(database: Path, tmp_path: Path, capsys: pytest.CaptureFixt
     assert describe.main(["submit", str(work), "c1", "--only", str(uris)], fake) == 0
     assert describe.main(["fetch", str(work), "c1", "--keep"], fake) == 0
     assert len(describe.read_jsonl(work / "c1.descriptions.jsonl")) == 2
+
+
+def test_a_recorded_reply(settings: describe.Settings) -> None:
+    """A real reply from OpenRouter's batch service reads cleanly: every id answered once."""
+    recorded = json.loads((FIXTURES / "describe-recorded-reply.json").read_text(encoding="utf-8"))
+    request = describe.Request(recorded["request"]["custom_id"], recorded["request"]["uris"], {})
+    materials = {
+        uri: describe.Material(
+            uri, label, recorded["request"]["vocabularies"][uri], "", "", [], False
+        )
+        for uri, label in recorded["request"]["labels"].items()
+    }
+    text = describe.reply_text(recorded["row"])
+    written, retry = describe.read_answers(request, text, materials, settings, "2026-12-12")
+    assert retry == []
+    assert len(written) == len(request.uris)
+    assert all(w.description or w.thin for w in written)
+    assert all(len(w.description or "") <= describe.MAX_CHARS for w in written)

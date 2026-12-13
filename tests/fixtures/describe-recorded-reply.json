@@ -1,0 +1,118 @@
+{
+ "about": "One real reply from OpenRouter's batch service (Claude Haiku 5.5, prompt describe-2, 2026-12-12), recorded by descriptions/describe.py fetch. The headings are LC's public LCSH and LCGFT entries.",
+ "request": {
+  "custom_id": "g00002",
+  "uris": {
+   "h1": "http://id.loc.gov/authorities/subjects/sh85116626",
+   "h2": "http://id.loc.gov/authorities/subjects/sh85116629",
+   "h3": "http://id.loc.gov/authorities/subjects/sh85116632",
+   "h4": "http://id.loc.gov/authorities/subjects/sh85116638",
+   "h5": "http://id.loc.gov/authorities/subjects/sh85116662",
+   "h6": "http://id.loc.gov/authorities/subjects/sh85116702",
+   "h7": "http://id.loc.gov/authorities/subjects/sh85116715",
+   "h8": "http://id.loc.gov/authorities/subjects/sh85116718",
+   "h9": "http://id.loc.gov/authorities/subjects/sh85116807",
+   "h10": "http://id.loc.gov/authorities/subjects/sh85116808",
+   "h11": "http://id.loc.gov/authorities/subjects/sh85116809",
+   "h12": "http://id.loc.gov/authorities/subjects/sh85116830",
+   "h13": "http://id.loc.gov/authorities/subjects/sh85116849",
+   "h14": "http://id.loc.gov/authorities/subjects/sh85116850",
+   "h15": "http://id.loc.gov/authorities/subjects/sh85116868",
+   "h16": "http://id.loc.gov/authorities/subjects/sh85116907",
+   "h17": "http://id.loc.gov/authorities/subjects/sh85116926",
+   "h18": "http://id.loc.gov/authorities/subjects/sh85116928",
+   "h19": "http://id.loc.gov/authorities/subjects/sh85116948",
+   "h20": "http://id.loc.gov/authorities/subjects/sh85116956"
+  },
+  "labels": {
+   "http://id.loc.gov/authorities/subjects/sh85116626": "Saint Vincent, Gulf (S.A.)",
+   "http://id.loc.gov/authorities/subjects/sh85116629": "Saints",
+   "http://id.loc.gov/authorities/subjects/sh85116632": "Saints--Commemoration",
+   "http://id.loc.gov/authorities/subjects/sh85116638": "Women saints",
+   "http://id.loc.gov/authorities/subjects/sh85116662": "Sakhalin (Sakhalinskai︠a︡ oblastʹ, Russia)",
+   "http://id.loc.gov/authorities/subjects/sh85116702": "Salazar River (Spain)",
+   "http://id.loc.gov/authorities/subjects/sh85116715": "Salentina Peninsula (Italy)--Civilization--Greek influences",
+   "http://id.loc.gov/authorities/subjects/sh85116718": "Conditional sales",
+   "http://id.loc.gov/authorities/subjects/sh85116807": "Salivary glands",
+   "http://id.loc.gov/authorities/subjects/sh85116808": "Salivary glands--Diseases",
+   "http://id.loc.gov/authorities/subjects/sh85116809": "Salivary glands--Diseases--Diagnosis",
+   "http://id.loc.gov/authorities/subjects/sh85116830": "Salmon Site (N.M.)",
+   "http://id.loc.gov/authorities/subjects/sh85116849": "Salsify",
+   "http://id.loc.gov/authorities/subjects/sh85116850": "Salt",
+   "http://id.loc.gov/authorities/subjects/sh85116868": "Salt-free diet--Recipes",
+   "http://id.loc.gov/authorities/subjects/sh85116907": "Saltwater fishing",
+   "http://id.loc.gov/authorities/subjects/sh85116926": "Salvage archaeology",
+   "http://id.loc.gov/authorities/subjects/sh85116928": "Salvation",
+   "http://id.loc.gov/authorities/subjects/sh85116948": "Salvation--Study and teaching",
+   "http://id.loc.gov/authorities/subjects/sh85116956": "Salvation after death"
+  },
+  "vocabularies": {
+   "http://id.loc.gov/authorities/subjects/sh85116626": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116629": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116632": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116638": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116662": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116702": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116715": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116718": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116807": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116808": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116809": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116830": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116849": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116850": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116868": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116907": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116926": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116928": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116948": "lcsh",
+   "http://id.loc.gov/authorities/subjects/sh85116956": "lcsh"
+  }
+ },
+ "row": {
+  "id": "msg_011ChxqEEULVmJ3M64r55xdc",
+  "custom_id": "g00002",
+  "response": {
+   "status_code": 200,
+   "request_id": null,
+   "body": {
+    "id": "msg_batch-1797124066-knLNiwzOPrWAyKWsbIVR:g00002",
+    "type": "message",
+    "role": "assistant",
+    "container": null,
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"h1\": \"A large gulf on the coast of South Australia, also called the Gulf of Saint Vincent or St. Vincent Gulf. It is a bay of the Australian coast.\", \"h2\": \"Holy people recognized as saints, mainly in religious traditions such as Christianity, Buddhism, Hinduism, Islam, Jainism and Sikhism. Narrower groups include women saints, child saints and hagiography, the writing about saints' lives.\", \"h3\": \"Ways of remembering and honoring saints, and of marking the dead, such as commemoration days for saints and for the faithful departed. It falls under religious beliefs about the dead and prayers for them.\", \"h4\": \"Female saints across religious traditions, including Christian, Hindu, Jaina and Muslim women saints, as well as Zaddikot, the holy women of Judaism.\", \"h5\": \"A large island in the Russian Far East, also called Saghalien, Karafuto or Sakhalin Island. It is one of Russia's islands, within the Sakhalin oblast.\", \"h6\": \"A river in Spain, also called Río Salazar. It is one of the rivers of Spain.\", \"h7\": \"The Salentina Peninsula in southern Italy, looked at for its ancient civilization and the influence of Greek culture on it.\", \"h8\": \"Sales in which the buyer takes the goods right away but the seller keeps ownership until a condition, such as full payment, is met. Also called hire-purchase, installment sales or layaway plans, with related topics of chattel mortgages and liens.\", \"h9\": \"The glands that produce saliva in the mouth, including the parotid, submandibular and sublingual glands. They are a type of exocrine gland, and are also called demilunes of Heidenhain.\", \"h10\": \"Illnesses and disorders affecting the salivary glands, such as hypoptyalism (too little saliva) and Sjogren's syndrome.\", \"h11\": \"Identifying and determining illnesses of the salivary glands, the process of finding out what is wrong with them.\", \"h12\": \"A historic archaeological site in New Mexico, also called Salmon Ruin, that is one of the state's ancient ruins.\", \"h13\": \"A root vegetable also known as vegetable oyster or oyster plant, grown for its edible root.\", \"h14\": \"A common mineral and seasoning, also called halite, sodium chloride, table salt or brine. It belongs to the chlorides and sodium salts, and includes rock salt, sea salt and iodized salt.\", \"h15\": \"Recipes for cooking meals without salt or with low sodium, also called low sodium cooking or salt-free cooking. It is a form of cooking for people on a salt-free diet.\", \"h16\": \"Fishing in the sea or other salt water, also called ocean, sea or marine fishing. Types include surf fishing, reef fishing, big game fishing and saltwater fly fishing.\", \"h17\": \"Archaeological work done on sites about to be demolished, usually before new construction, to find, record and where possible save remains. Also called rescue archaeology, development-led archaeology or cultural resource management.\", \"h18\": \"Being saved, meaning rescued from sin and its consequences, a central idea in religion. Related topics include faith.\", \"h19\": \"The study and teaching of the religious idea of salvation, the rescue of people from sin and its consequences.\", \"h20\": \"The Christian belief that people who never accepted salvation in this life, or rejected it, may be offered it after death. It relates to the belief in universalism.\"}",
+      "citations": []
+     }
+    ],
+    "model": "anthropic/claude-haiku-5.5",
+    "stop_reason": "end_turn",
+    "stop_details": null,
+    "stop_sequence": null,
+    "usage": {
+     "input_tokens": 2062,
+     "output_tokens": 1154,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 1169,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "server_tool_use": null,
+     "service_tier": "batch",
+     "speed": "standard",
+     "cost": null
+    },
+    "context_management": null,
+    "provider": "Anthropic"
+   }
+  },
+  "error": null
+ }
+}

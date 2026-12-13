@@ -17,7 +17,8 @@ an item, a book or a library goes through it.
   --only limits it to the headings listed in a file. Needs the key in OPENROUTER_API_KEY.
 - fetch: checks the batch. Once it's done, it writes WORK/NAME.descriptions.jsonl, lists any
   heading to send again in WORK/NAME.retry.txt, adds a line to WORK/calls.csv (model, prompt,
-  tokens, cost, time) and deletes the batch from OpenRouter unless --keep.
+  tokens, cost, time), keeps OpenRouter's raw replies in WORK/NAME.results.jsonl, and deletes
+  the batch from OpenRouter unless --keep.
 
 Each description is stored with the model, prompt version and date, and marked as generated.
 LCGFT entries also carry a fixed line from code saying they describe what an item is.
@@ -299,6 +300,10 @@ def read_answers(
 Transport = Callable[[str, str, dict[str, Any] | None], dict[str, Any]]
 
 
+class Busy(Exception):
+    """OpenRouter asked us to try again shortly (503 or 429)."""
+
+
 def openrouter(settings: Settings) -> Transport:
     """Calls OpenRouter with the key from the environment. The key is never printed."""
     key = os.environ.get(settings.key_env)
@@ -322,6 +327,8 @@ def openrouter(settings: Settings) -> Transport:
             text = reply.read().decode("utf-8", "replace")
         finally:
             connection.close()
+        if reply.status in (429, 503):
+            raise Busy(f"OpenRouter said {reply.status}: {text[:200]}")
         if reply.status >= 400:
             raise SystemExit(f"OpenRouter said {reply.status} to {method} {path}: {text[:500]}")
         return cast(dict[str, Any], json.loads(text or "{}"))
@@ -467,7 +474,11 @@ def fetch(
 ) -> bool:
     """Save a finished batch's descriptions. False if it's still running."""
     saved = json.loads((work / f"{name}.batch.json").read_text(encoding="utf-8"))
-    batch = transport("GET", f"/batches/{saved['id']}", None)
+    try:
+        batch = transport("GET", f"/batches/{saved['id']}", None)
+    except Busy as busy:
+        print(f"Batch {saved['id']} isn't readable yet ({busy}).", file=log)
+        return False
     status = batch.get("status")
     counts = batch.get("request_counts") or {}
     if status not in FINAL:
@@ -481,7 +492,9 @@ def fetch(
     retry: list[str] = []
     answered: set[str] = set()
     date = today()
-    for row in _results(transport, saved["id"]) if status == "completed" else []:
+    rows = _results(transport, saved["id"]) if status == "completed" else []
+    write_jsonl(work / f"{name}.results.jsonl", rows)  # OpenRouter's raw replies, kept for checks
+    for row in rows:
         request = requests.get(str(row.get("custom_id")))
         if request is None or request.custom_id in answered:
             continue
