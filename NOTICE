@@ -4,8 +4,10 @@ Copyright 2026 Matt Barnes and MetaBlue contributors
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 The test files in tests/fixtures contain information from FAST (Faceted
-Application of Subject Terminology) Data which is made available by OCLC Online
-Computer Library Center, Inc. under the ODC Attribution License
+Application of Subject Terminology) Data
+(https://www.oclc.org/research/areas/data-science/fast/download.html)
+which is made available by OCLC Online Computer Library Center, Inc. under the
+ODC Attribution License
 (https://opendatacommons.org/licenses/by/1-0/). That data is not covered by the
 Apache License.
 
@@ -17,3 +19,6 @@ Meaning-based search (the optional "meaning" add-on) downloads and uses potion-b
 by Minish Lab (https://huggingface.co/minishlab/potion-base-8M), under the MIT License.
 The model is not included in this project. tests/fixtures/meaning-model is a tiny
 made-up model for testing, made by tests/fixtures/make_meaning_model.py.
+
+MetaBlue is an independent project. It is not affiliated with, sponsored by or
+endorsed by OCLC or the Library of Congress.

@@ -199,7 +199,9 @@ This project follows the [MetaBlue handbook](https://github.com/metablue-org/han
 
 ## Data licenses
 
-The FAST subject headings are © OCLC, made available under the [ODC Attribution License](https://opendatacommons.org/licenses/by/1-0/). Anyone who shares a database built from them must include that notice. Library of Congress vocabularies (LCSH, LCGFT and the LC Classification outline) are in the public domain in the United States. See [NOTICE](NOTICE).
+This project contains information from [FAST (Faceted Application of Subject Terminology) Data](https://www.oclc.org/research/areas/data-science/fast/download.html), which is made available by OCLC Online Computer Library Center, Inc. under the [ODC Attribution License](https://opendatacommons.org/licenses/by/1-0/). Anyone who shares a database built from it must include that notice. Library of Congress vocabularies (LCSH, LCGFT and the LC Classification outline) are in the public domain in the United States. See [NOTICE](NOTICE).
+
+MetaBlue is an independent project. It isn't affiliated with, sponsored by or endorsed by OCLC or the Library of Congress. FAST and WorldCat are OCLC's names, used here only to say what we mean.
 
 ## License
 
