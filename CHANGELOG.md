@@ -4,6 +4,9 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Changed
+- README and NOTICE use OCLC's preferred credit for the FAST data, link to its FAST page, and say that MetaBlue is independent of OCLC and the Library of Congress.
+
 ### Added
 - ADR 0011: generated descriptions stay out of search. On a fair sample of 56,455 headings, written for $0.86, they didn't raise LC's headings in the top 5 (60% to 59% with word search, 67% either way with meaning search), so the rest aren't written for now (VOC #10).
 - `descriptions/describe.py` writes heading descriptions through OpenRouter's batch service, and `experiments/description_search.py` measures whether they help search (ADR 0010, VOC #10). Neither is part of the installed package.
